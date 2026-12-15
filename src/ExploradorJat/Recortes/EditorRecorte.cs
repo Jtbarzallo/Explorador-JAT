@@ -407,7 +407,7 @@ public sealed class EditorRecorte : Window
         var b = e.GetPosition(_dibujos);
         _inicio = null;
         QuitarMedidaViva();
-        var elemento = _actual; _actual = null;
+        UIElement elemento = _actual; _actual = null;
         var pa = new Punto(a.X, a.Y); var pb = new Punto(b.X, b.Y);
 
         if (_herramienta == Herramienta.Recortar)
