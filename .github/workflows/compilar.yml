@@ -35,6 +35,32 @@ jobs:
           -p:EnableCompressionInSingleFile=true -p:DebugType=none
           -p:Version=${{ steps.ver.outputs.version }} -o salida
 
+      - name: Prueba de arranque (abre el .exe, revisa que no se cierre ni anote errores y saca una captura)
+        shell: pwsh
+        run: |
+          $docs = [Environment]::GetFolderPath("MyDocuments")
+          Remove-Item "$docs\Explorador JAT\errores.log" -ErrorAction SilentlyContinue
+          $p = Start-Process salida/ExploradorJAT.exe -PassThru
+          Start-Sleep -Seconds 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("captura.png")
+          if ($p.HasExited) { Write-Error "El programa se cerró solo (código $($p.ExitCode))"; exit 1 }
+          if (Test-Path "$docs\Explorador JAT\errores.log") { Get-Content "$docs\Explorador JAT\errores.log"; Write-Error "Anotó errores al arrancar"; exit 1 }
+          if (-not (Test-Path "$docs\Explorador JAT")) { Write-Host "Aviso: aún no se creó la carpeta de respaldo (se crea al guardar)" }
+          Stop-Process $p
+          Start-Sleep -Seconds 2
+          if (Test-Path "$docs\Explorador JAT\respaldo_configuracion.json") { Write-Host "OK respaldo de configuración en Documentos" }
+          Write-Host "OK el programa arrancó y siguió abierto 15 segundos"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura
+          path: captura.png
+
       - uses: actions/upload-artifact@v4
         with:
           name: ExploradorJAT-${{ steps.ver.outputs.version }}
