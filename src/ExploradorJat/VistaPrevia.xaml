@@ -39,6 +39,8 @@
                         ToolTip="Copia lo que seleccionaste (o todo el texto de la página si no seleccionaste nada)"/>
                 <Button x:Name="BtnCopiarPdf" Content="📋 Copiar todo el PDF" Click="CopiarPdf_Click" Visibility="Collapsed"
                         ToolTip="Copia el texto de todas las páginas"/>
+                <Button x:Name="BtnRecortar" Content="✂ Recortar / marcar" Click="Recortar_Click"
+                        ToolTip="Abre lo que ves (foto o página del PDF) con la regla: líneas rectas, medidas, flechas y recortes"/>
                 <Button x:Name="BtnCaptura" Content="📸 Captura → WhatsApp" Style="{StaticResource BotonVerde}" Click="Captura_Click"
                         ToolTip="Saca una captura de lo que se ve, la copia y abre WhatsApp: solo pega con Ctrl+V (tecla C)"/>
             </WrapPanel>

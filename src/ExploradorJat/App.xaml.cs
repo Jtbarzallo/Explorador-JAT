@@ -14,6 +14,7 @@ public partial class App : Application
         DispatcherUnhandledException += AlFallar;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Anotar(a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) => { Anotar(a.Exception); a.SetObserved(); };
+        Recortes.Registro.Anotar = Anotar;
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
         Actualizador.LimpiarRestos();
         // Modo oculto para sacar capturas de pantalla en GitHub: --capturas <carpeta demo> <carpeta salida>

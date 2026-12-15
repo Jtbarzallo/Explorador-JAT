@@ -503,6 +503,81 @@ Prueba("PDF: archivo dañado da un mensaje claro", () =>
     Lanza<ArgumentOutOfRangeException>(() => TextoPdf.TextoPagina(pdf, 5), "página que no existe");
 });
 
+// ================= RECORTES: REGLA, LÍNEAS RECTAS Y MEDIDAS =================
+bool Cerca(double a, double b, double tol = 0.01) => Math.Abs(a - b) <= tol;
+Prueba("Regla: proyectar un punto sobre la regla en 0°, 30°, 90° y -45°", () =>
+{
+    var o = new Punto(100, 100);
+    var p0 = Geometria.ProyectarEnRecta(new Punto(150, 130), o, 0);
+    Cierto(Cerca(p0.X, 150) && Cerca(p0.Y, 100), $"0°: {p0}");
+    var p90 = Geometria.ProyectarEnRecta(new Punto(130, 180), o, 90);
+    Cierto(Cerca(p90.X, 100) && Cerca(p90.Y, 180), $"90°: {p90}");
+    var p30 = Geometria.ProyectarEnRecta(o + Geometria.Direccion(30) * 50 + new Punto(-Math.Sin(Math.PI / 6), Math.Cos(Math.PI / 6)) * 20, o, 30);
+    Cierto(Cerca(Geometria.Distancia(p30, o), 50, 0.001), $"30°: {p30}");
+    Cierto(Cerca(Geometria.DistanciaARecta(new Punto(200, 0), o, -45), 0, 0.001), "-45° pasa por (200,0)");
+});
+Prueba("Regla: un trazo torcido cerca del borde sale como línea recta perfecta", () =>
+{
+    var trazo = new List<Punto>();
+    var rnd = new Random(3);
+    for (int i = 0; i <= 50; i++) trazo.Add(new Punto(200 + i * 6, 300 + i * 6 * Math.Tan(20 * Math.PI / 180) + rnd.NextDouble() * 10 - 5));
+    var r = Geometria.PegarARegla(trazo, new Punto(200, 300), 20);
+    Cierto(r != null, "debía pegarse");
+    var (a, b) = r!.Value;
+    Cierto(Cerca(Geometria.Angulo(a, b), 20, 0.0001), $"ángulo {Geometria.Angulo(a, b)}");
+    Cierto(Geometria.DistanciaARecta(a, new Punto(200, 300), 20) < 0.0001 && Geometria.DistanciaARecta(b, new Punto(200, 300), 20) < 0.0001, "sobre la regla");
+    Cierto(Cerca(Geometria.Distancia(a, b), 300 / Math.Cos(20 * Math.PI / 180), 6), "largo ≈ lo recorrido");
+});
+Prueba("Regla: un trazo lejos de la regla no se toca (dibujo libre)", () =>
+{
+    var trazo = new List<Punto> { new(0, 0), new(10, 50), new(20, 90) };
+    Cierto(Geometria.PegarARegla(trazo, new Punto(0, 300), 0) == null, "no debía pegarse");
+});
+Prueba("Regla: girar da la vuelta bien e imán en 0°, 45°, 90°", () =>
+{
+    Igual(170.0, Geometria.NormalizarAngulo(-190)); Igual(180.0, Geometria.NormalizarAngulo(540)); Igual(-90.0, Geometria.NormalizarAngulo(270));
+    Igual(45.0, Geometria.ImanAngulo(46.5)); Igual(90.0, Geometria.ImanAngulo(-271)); Igual(33.0, Geometria.ImanAngulo(33));
+    Igual(0.0, Geometria.ImanAngulo(359));
+});
+Prueba("Línea recta con Shift: pasos de 15°", () =>
+{
+    var f = Geometria.AjustarAPasos(new Punto(0, 0), new Punto(100, 8)); // casi horizontal
+    Cierto(Cerca(f.Y, 0, 0.001) && Cerca(f.X, Math.Sqrt(100 * 100 + 64), 0.001), $"horizontal: {f}");
+    var g = Geometria.AjustarAPasos(new Punto(0, 0), new Punto(50, 52)); // casi 45°
+    Cierto(Cerca(Geometria.Angulo(new Punto(0, 0), g), 45, 0.0001), "45°");
+});
+Prueba("Medir: píxeles a centímetros según la pantalla", () =>
+{
+    Cierto(Cerca(Geometria.PixelesACm(378), 10.0, 0.01), "96 ppp (100 %)");
+    Cierto(Cerca(Geometria.PixelesACm(567, 144), 10.0, 0.01), "144 ppp (150 %)");
+    Igual("378 px · 10,0 cm", Geometria.TextoMedida(378));
+    Igual(500.0, Geometria.Distancia(new Punto(0, 0), new Punto(300, 400)));
+});
+Prueba("Recortar: recuadro en cualquier dirección y sin salirse de la imagen", () =>
+{
+    Igual((10.0, 20.0, 90.0, 60.0), Geometria.Recuadro(new Punto(100, 80), new Punto(10, 20), 500, 500)!.Value, "al revés");
+    Igual((0.0, 0.0, 50.0, 40.0), Geometria.Recuadro(new Punto(-30, -10), new Punto(50, 40), 500, 500)!.Value, "afuera");
+    Igual((400.0, 0.0, 100.0, 100.0), Geometria.Recuadro(new Punto(400, 0), new Punto(900, 100), 500, 500)!.Value, "pasa el borde");
+    Cierto(Geometria.Recuadro(new Punto(5, 5), new Punto(7, 7), 500, 500) == null, "muy pequeño");
+});
+Prueba("Flecha: las puntas quedan simétricas", () =>
+{
+    var (i, d) = Geometria.PuntasFlecha(new Punto(0, 0), new Punto(100, 0), 20);
+    Cierto(Cerca(i.X, d.X, 0.001) && Cerca(i.Y, -d.Y, 0.001) && i.X < 100, $"{i} {d}");
+});
+Prueba("Deshacer/Rehacer de dibujos, y Borrar todo se puede deshacer", () =>
+{
+    var pila = new PilaDeshacer<string>();
+    pila.Agregar("línea"); pila.Agregar("flecha"); pila.Agregar("texto");
+    Igual("texto", pila.Deshacer()); Igual(2, pila.Elementos.Count);
+    Igual("texto", pila.Rehacer()); Igual(3, pila.Elementos.Count);
+    pila.Deshacer(); pila.Agregar("cuadro");
+    Cierto(!pila.PuedeRehacer, "dibujar algo nuevo borra lo de rehacer");
+    pila.Limpiar(); Igual(0, pila.Elementos.Count);
+    Igual("línea", pila.Rehacer()); Igual("flecha", pila.Rehacer()); Igual("cuadro", pila.Rehacer());
+    Igual(null, pila.Rehacer());
+});
+
 // ================= CONFIGURACIÓN CON RESPALDO =================
 Prueba("Configuración: guarda en los dos lugares y lee", () =>
 {

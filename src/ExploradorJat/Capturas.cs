@@ -8,31 +8,35 @@ using Microsoft.Win32;
 namespace ExploradorJat;
 
 /// <summary>Capturas de la vista previa para mandar por WhatsApp.</summary>
-static class Capturas
+public static class Capturas
 {
     /// <summary>Imágenes\Capturas Explorador JAT (quedan guardadas aunque se desinstale el programa).</summary>
     public static string Carpeta => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Capturas Explorador JAT");
+
+    /// <summary>Imágenes\Recortes JAT: aquí quedan todos los recortes (respaldo automático).</summary>
+    public static string CarpetaRecortes => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Recortes JAT");
 
     /// <summary>Solo para las capturas automáticas de GitHub: no abre WhatsApp.</summary>
     public static bool NoAbrirWhatsApp;
 
     public sealed record Resultado(string Ruta, bool WhatsAppAbierto);
 
-    public static Resultado Enviar(BitmapSource img, string nombreArchivo)
+    public static Resultado Enviar(BitmapSource img, string nombreArchivo, string? carpeta = null)
     {
-        string ruta = Guardar(img, nombreArchivo);
+        string ruta = Guardar(img, nombreArchivo, carpeta);
         Copiar(img, ruta);
         bool abierto = !NoAbrirWhatsApp && AbrirWhatsApp();
         return new Resultado(ruta, abierto);
     }
 
-    public static string Guardar(BitmapSource img, string nombreArchivo)
+    public static string Guardar(BitmapSource img, string nombreArchivo, string? carpeta = null)
     {
-        Directory.CreateDirectory(Carpeta);
+        carpeta ??= Carpeta;
+        Directory.CreateDirectory(carpeta);
         string baseN = Path.GetFileNameWithoutExtension(nombreArchivo ?? "");
         foreach (var c in Path.GetInvalidFileNameChars()) baseN = baseN.Replace(c, '_');
         if (baseN.Length > 60) baseN = baseN[..60];
-        string ruta = Path.Combine(Carpeta, $"Captura {DateTime.Now:yyyy-MM-dd HH-mm-ss}" + (baseN.Length > 0 ? " - " + baseN : "") + ".png");
+        string ruta = Path.Combine(carpeta, $"{(carpeta == CarpetaRecortes ? "Recorte" : "Captura")} {DateTime.Now:yyyy-MM-dd HH-mm-ss}" + (baseN.Length > 0 ? " - " + baseN : "") + ".png");
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(img));
         using (var fs = File.Create(ruta)) enc.Save(fs);
@@ -40,7 +44,7 @@ static class Capturas
     }
 
     /// <summary>Copia la imagen y también el archivo: WhatsApp acepta las dos cosas al pegar (Ctrl+V).</summary>
-    static void Copiar(BitmapSource img, string ruta)
+    public static void Copiar(BitmapSource img, string ruta)
     {
         var datos = new DataObject();
         datos.SetImage(img);

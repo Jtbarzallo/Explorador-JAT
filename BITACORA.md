@@ -46,3 +46,10 @@
 - Texto con PdfPig (respeta líneas; columnas separadas con tabulador). PDF escaneados y fotos: OCR de Windows (sin internet), con aviso de revisar.
 - Pruebas nuevas del núcleo (texto por página, tildes y ñ, todo el PDF, página escaneada, PDF dañado). Captura automática 7_pdf_texto.
 - Pendiente anotado: edición completa de PDF (escribir, firmar, unir, girar).
+
+## 15 dic 2026 — v1.5.0: ✂ Recortes con regla (Explorador JAT + Recortes JAT)
+- Pedido de Jorge: herramienta de corte con regla para líneas rectas; recortar pantalla y fotos/PDF; regla que gira, mide y traza; dentro del Explorador y como programa aparte.
+- Núcleo nuevo Geometria.cs con 9 pruebas duras (70 pruebas en total).
+- Archivos compartidos en src/ExploradorJat/Recortes (CapturaPantalla, VentanaSeleccion, EditorRecorte, Recortador, Registro); el proyecto src/RecortesJat los enlaza (una sola herramienta, dos formas de abrirla).
+- El actualizador ahora busca el .exe por su nombre exacto (ExploradorJAT.exe / RecortesJAT.exe), porque la versión publica los dos.
+- Respaldo: recortes en Imágenes\Recortes JAT; ajustes de Recortes JAT en AppData + Documentos\Recortes JAT\respaldo_ajustes.json.

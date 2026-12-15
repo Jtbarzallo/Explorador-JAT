@@ -82,6 +82,60 @@ jobs:
             Write-Host ("IMG_" + $_.BaseName + ":" + [Convert]::ToBase64String([IO.File]::ReadAllBytes($jpg)))
           }
 
+      - name: Armar RecortesJAT.exe (programa aparte, usa la misma herramienta de recortes)
+        run: >
+          dotnet publish src/RecortesJat/RecortesJat.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none
+          -p:Version=${{ steps.ver.outputs.version }} -o salida_recortes
+
+      - name: Prueba de arranque de Recortes JAT (abre, recorta, segunda copia, imágenes)
+        shell: pwsh
+        run: |
+          $docs = [Environment]::GetFolderPath("MyDocuments")
+          $fotos = [Environment]::GetFolderPath("MyPictures")
+          $exe = "salida_recortes/RecortesJAT.exe"
+          Remove-Item "$docs\Recortes JAT\errores.log" -ErrorAction SilentlyContinue
+          # 1) Explorador JAT ya abrió el editor con la foto: debe haber guardado el recorte marcado
+          if (Get-ChildItem "$fotos\Recortes JAT" -Filter *.png -ErrorAction SilentlyContinue) { Write-Host "OK Explorador JAT guardó un recorte marcado en Imágenes\Recortes JAT" } else { Write-Error "Explorador JAT no guardó el recorte"; exit 1 }
+          # 2) Arranque normal: debe quedarse abierto con la pantalla congelada para elegir
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 10
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $chica = New-Object System.Drawing.Bitmap $bmp, 1280, ([int]($b.Height * 1280 / $b.Width))
+          $chica.Save("recortes_arranque.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host ("IMG_r0_arranque:" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("recortes_arranque.jpg")))
+          if ($p.HasExited) { Write-Error "Recortes JAT se cerró solo (código $($p.ExitCode))"; exit 1 }
+          # 3) Abrirlo otra vez: la segunda copia avisa a la primera y se cierra sola
+          $p2 = Start-Process $exe -ArgumentList "--oculto" -PassThru
+          if (-not $p2.WaitForExit(15000)) { Stop-Process $p2; Write-Error "La segunda copia no se cerró"; exit 1 }
+          Write-Host "OK solo queda una copia abierta"
+          if (Test-Path "$docs\Recortes JAT\errores.log") { Get-Content "$docs\Recortes JAT\errores.log"; Write-Error "Recortes JAT anotó errores"; exit 1 }
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).RecortesJAT
+          if ($run) { Write-Host "OK se abre junto con Windows: $run" } else { Write-Error "No quedó para abrirse con Windows"; exit 1 }
+          if (Test-Path "$docs\Recortes JAT\respaldo_ajustes.json") { Write-Host "OK respaldo de ajustes en Documentos" } else { Write-Error "Falta el respaldo"; exit 1 }
+          Stop-Process $p
+          Write-Host "OK Recortes JAT arrancó y siguió abierto 10 segundos"
+          # 4) Imágenes del editor con regla
+          $sal = Join-Path $env:RUNNER_TEMP "capturas_recortes"
+          $p3 = Start-Process $exe -ArgumentList "--capturas", "`"$sal`"" -PassThru
+          if (-not $p3.WaitForExit(90000)) { Stop-Process $p3; Write-Error "Las imágenes tardaron demasiado"; exit 1 }
+          if (Test-Path "$docs\Recortes JAT\errores.log") { Get-Content "$docs\Recortes JAT\errores.log"; Write-Error "Anotó errores en las imágenes"; exit 1 }
+          if (-not (Test-Path "$sal\listo.txt")) { Write-Error "No terminó las imágenes"; exit 1 }
+          Write-Host "OK editor con regla, selección y ayuda"
+          $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
+          $par = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $par.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 90L
+          Get-ChildItem $sal -Filter *.png | Sort-Object Name | ForEach-Object {
+            $img = [System.Drawing.Image]::FromFile($_.FullName)
+            $jpg = [IO.Path]::ChangeExtension($_.FullName, ".jpg")
+            $img.Save($jpg, $enc, $par); $img.Dispose()
+            Write-Host ("IMG_" + $_.BaseName + ":" + [Convert]::ToBase64String([IO.File]::ReadAllBytes($jpg)))
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,7 +145,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ExploradorJAT-${{ steps.ver.outputs.version }}
-          path: salida/ExploradorJAT.exe
+          path: |
+            salida/ExploradorJAT.exe
+            salida_recortes/RecortesJAT.exe
 
       - name: Publicar versión en GitHub (si es nueva)
         shell: pwsh
@@ -102,9 +158,9 @@ jobs:
           gh release view "v$v" 2>$null
           if ($LASTEXITCODE -eq 0) {
             Write-Host "La versión v$v ya existe: se reemplaza el .exe"
-            gh release upload "v$v" salida/ExploradorJAT.exe --clobber
+            gh release upload "v$v" salida/ExploradorJAT.exe salida_recortes/RecortesJAT.exe --clobber
           } else {
             $notas = if (Test-Path NOTAS.md) { Get-Content NOTAS.md -Raw } else { "Explorador JAT v$v" }
-            gh release create "v$v" salida/ExploradorJAT.exe --title "Explorador JAT v$v" --notes "$notas"
+            gh release create "v$v" salida/ExploradorJAT.exe salida_recortes/RecortesJAT.exe --title "Explorador JAT v$v" --notes "$notas"
           }
           exit 0

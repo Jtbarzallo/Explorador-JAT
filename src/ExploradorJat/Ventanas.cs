@@ -159,6 +159,7 @@ sealed class VentanaAcerca : Window
             ("Ctrl+C · Ctrl+X · Ctrl+V", "Copiar · Cortar · Pegar"),
             ("F2 · Ctrl+M", "Renombrar uno · Renombrar varios"),
             ("Ctrl+E", "📡 Enviar al celular u otra PC (JAT Drop)"),
+            ("Ctrl+Shift+X", "✂ Recortar la pantalla con regla (líneas rectas y medidas)"),
             ("Supr", "Mandar a la Papelera"),
             ("Ctrl+Z", "Deshacer lo último"),
             ("Ctrl+Shift+N · F7", "Nueva carpeta"),

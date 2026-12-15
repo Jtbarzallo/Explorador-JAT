@@ -7,20 +7,23 @@ using System.Text.Json;
 namespace ExploradorJat;
 
 /// <summary>Busca versiones nuevas en GitHub (Jtbarzallo/Explorador-JAT) y se reemplaza solo.</summary>
-static class Actualizador
+public static class Actualizador
 {
+    /// <summary>Nombre del .exe de este programa en GitHub: ExploradorJAT o RecortesJAT (los dos se publican juntos).</summary>
+    public static string NombreExe = "ExploradorJAT";
+
     const string Api = "https://api.github.com/repos/Jtbarzallo/Explorador-JAT/releases/latest";
     public const string PaginaDescargas = "https://github.com/Jtbarzallo/Explorador-JAT/releases/latest";
 
     public static Version VersionActual =>
-        Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+        (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version ?? new Version(1, 0, 0);
 
     public sealed record Nueva(Version Version, string UrlExe, string Notas);
 
     public static async Task<Nueva?> Buscar()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ExploradorJAT");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(NombreExe);
         var json = await http.GetStringAsync(Api);
         using var doc = JsonDocument.Parse(json);
         var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
@@ -31,7 +34,7 @@ static class Actualizador
         foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
         {
             var n = a.GetProperty("name").GetString() ?? "";
-            if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) { url = a.GetProperty("browser_download_url").GetString() ?? ""; break; }
+            if (n.Equals(NombreExe + ".exe", StringComparison.OrdinalIgnoreCase)) { url = a.GetProperty("browser_download_url").GetString() ?? ""; break; }
         }
         if (url.Length == 0) return null;
         string notas = doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
@@ -44,11 +47,11 @@ static class Actualizador
         string actual = Environment.ProcessPath ?? "";
         if (actual.Length == 0 || !File.Exists(actual)) return false;
         string carpeta = Path.GetDirectoryName(actual)!;
-        string nuevo = Path.Combine(carpeta, "ExploradorJAT.nuevo.exe");
+        string nuevo = Path.Combine(carpeta, NombreExe + ".nuevo.exe");
 
         using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
         {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("ExploradorJAT");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(NombreExe);
             using var resp = await http.GetAsync(nueva.UrlExe, HttpCompletionOption.ResponseHeadersRead);
             resp.EnsureSuccessStatusCode();
             long total = resp.Content.Headers.ContentLength ?? 0;
@@ -65,7 +68,7 @@ static class Actualizador
         if (new FileInfo(nuevo).Length < 1_000_000) { File.Delete(nuevo); return false; }
 
         // Un .cmd espera a que este programa se cierre, cambia el .exe y lo vuelve a abrir
-        string cmd = Path.Combine(Path.GetTempPath(), "actualizar_explorador_jat.cmd");
+        string cmd = Path.Combine(Path.GetTempPath(), "actualizar_" + NombreExe.ToLowerInvariant() + ".cmd");
         File.WriteAllText(cmd,
             "@echo off\r\nsetlocal enabledelayedexpansion\r\n" +
             "set n=0\r\n:esperar\r\ntimeout /t 1 /nobreak >nul\r\n" +
@@ -83,7 +86,7 @@ static class Actualizador
         {
             var actual = Environment.ProcessPath;
             if (actual == null) return;
-            var resto = Path.Combine(Path.GetDirectoryName(actual)!, "ExploradorJAT.nuevo.exe");
+            var resto = Path.Combine(Path.GetDirectoryName(actual)!, NombreExe + ".nuevo.exe");
             if (File.Exists(resto)) File.Delete(resto);
         }
         catch { }

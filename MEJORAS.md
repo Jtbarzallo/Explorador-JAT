@@ -63,7 +63,18 @@ Jorge pidió editar PDF, "más que nada poder seleccionar texto para copiar y pe
 Lluvia de ideas: la vista del PDF es una imagen (Windows.Data.Pdf no da texto) → se agrega PdfPig (gratis, Apache 2.0) para sacar el texto con sus líneas y columnas (tabulador entre columnas, útil para pegar facturas en Excel). PDF escaneados no tienen texto → OCR de Windows 10/11 (sin internet), y de paso funciona con fotos de documentos. Botón "🔤 Seleccionar texto" ↔ "🖼 Ver la página"; "📋 Copiar texto" (lo seleccionado o toda la página) y "📋 Copiar todo el PDF"; aviso si el texto vino del OCR para revisarlo. Caché del texto por página para que pasar páginas sea rápido.
 - [x] Seleccionar y copiar texto de PDF (núcleo TextoPdf.cs + 5 pruebas duras) y de fotos/PDF escaneados (OCR de Windows)
 
+## Hecho en v1.5.0 (15 dic 2026) — ✂ Recortes con regla
+Jorge pidió "una herramienta de corte que tenga regla y para hacer líneas rectas". Eligió: recortar cualquier parte de la pantalla y fotos/PDF del Explorador; regla que gira en cualquier ángulo, mide distancias y traza rectas; dentro de Explorador JAT y también como programa aparte (Recortes JAT).
+Lluvia de ideas: regla como la de Windows Ink (se mueve arrastrando, gira con la rueda, imán en 0/45/90°, Shift = 15°, botones ↺ ↻ 0° 90° para quien no usa la rueda); la pluma "se pega" al borde de la regla si empieza cerca (línea perfecta); la línea recta muestra px, cm y ángulo mientras se dibuja; "📐 Medir" deja la medida dibujada; cm calculados con los ppp reales de la pantalla; la regla NO sale en la imagen final; pantalla congelada y oscurecida al elegir (lo que se elige se ve claro, con tamaño en px); recortar dentro del editor (deshacer incluido); respaldo automático en Imágenes\Recortes JAT; 📸 WhatsApp igual que la captura de la vista previa; Recortes JAT junto al reloj con Ctrl+Alt+X, una sola copia abierta, se abre con Windows, se actualiza solo. Para que no sea lento: la foto de la pantalla se toma una sola vez (BitBlt) y todo se dibuja encima sin volver a capturar.
+Descartado por ahora: grabar video de la pantalla, recorte con forma libre, recorte con retraso de segundos (ideas para después).
+- [x] Núcleo Geometria.cs (regla, imán, pasos de 15°, px→cm, recuadros, flechas, deshacer) + 9 pruebas duras
+- [x] Editor con regla dentro de Explorador JAT (botón ✂ Recortar, Ctrl+Shift+X, y ✂ Recortar / marcar en la vista previa)
+- [x] Programa aparte RecortesJAT.exe (junto al reloj, Ctrl+Alt+X, una sola copia, inicia con Windows, respaldo de ajustes)
+
 ## Pendientes / ideas
+- [ ] Recortes: recorte con retraso (3 s / 5 s) para menús que se cierran
+- [ ] Recortes: recorte con forma libre y desenfocar datos privados (pixelar)
+- [ ] Recortes: escuadra / transportador (medir ángulos entre dos líneas)
 - [ ] Editar PDF de verdad: escribir texto encima, firmar, unir/separar páginas, girar (Jorge dijo "editar PDF" pero priorizó copiar texto)
 - [ ] Buscar también dentro del contenido de los archivos (texto de PDF, Word)
 - [ ] Buscar dentro de los ZIP

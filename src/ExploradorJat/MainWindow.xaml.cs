@@ -282,6 +282,7 @@ public partial class MainWindow : Window
             case Key.Z when ctrl: Deshacer_Click(this, e); e.Handled = true; break;
             case Key.C when ctrl && shift: CopiarRuta(); e.Handled = true; break;
             case Key.C when ctrl: Portapapeles(false); e.Handled = true; break;
+            case Key.X when ctrl && shift: Recortar_Click(this, e); e.Handled = true; break;
             case Key.X when ctrl: Portapapeles(true); e.Handled = true; break;
             case Key.V when ctrl: Pegar(); e.Handled = true; break;
             case Key.A when ctrl: _activo.SeleccionarTodo(); e.Handled = true; break;
@@ -569,6 +570,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>📡 Enviar lo elegido al celular u otra PC con JAT Drop (por WiFi).</summary>
+    async void Recortar_Click(object s, RoutedEventArgs e) => await Recortes.Recortador.RecortarPantalla(this);
+
     async void EnviarJatDrop_Click(object s, RoutedEventArgs e)
     {
         var elegidos = _activo.Seleccionados.Where(x => x.Ruta.Length > 3).ToList();
@@ -832,6 +835,31 @@ public partial class MainWindow : Window
             Capturar(this, Path.Combine(salida, "7_pdf_texto.png"));
             await Previa.AlternarTexto();
             Panel_Activado(Izquierdo);
+
+            // 8) Recortes con regla: abrir la foto en el editor y dibujar un ejemplo
+            Izquierdo.Navegar(fotos);
+            await Task.Delay(1500);
+            Izquierdo.Marcar(Path.Combine(fotos, "Playa.jpg"));
+            await Task.Delay(2500);
+            var ed = Previa.AbrirEnRecortes();
+            if (ed != null)
+            {
+                ed.WindowState = WindowState.Normal; ed.Left = 0; ed.Top = 0; ed.Width = 1366; ed.Height = 820;
+                await Task.Delay(2000);
+                ed.DibujarEjemplo();
+                await Task.Delay(1500);
+                Capturar(ed, Path.Combine(salida, "8_recortes.png"));
+                var final = ed.Componer();   // prueba real: la imagen marcada sale sin la regla
+                Capturas.Guardar(final, "prueba recorte", Capturas.CarpetaRecortes);
+                ed.Close();
+            }
+            // 9) Elegir el pedazo de pantalla (pantalla congelada y oscurecida)
+            var foto = Recortes.CapturaPantalla.Tomar();
+            var sel = new Recortes.VentanaSeleccion(foto);
+            sel.Show();
+            await Task.Delay(1500);
+            Capturar(sel, Path.Combine(salida, "9_seleccion.png"));
+            sel.Close();
 
             // 5) Ayuda con los atajos y la firma
             var ayuda = new VentanaAcerca(this, _almacen.RutaRespaldo) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };

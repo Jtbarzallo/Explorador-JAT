@@ -41,6 +41,33 @@ public partial class VistaPrevia : UserControl
 
     void Grande_Click(object s, RoutedEventArgs e) => PedirGrande?.Invoke();
     void Captura_Click(object s, RoutedEventArgs e) => CapturarYEnviar();
+    void Recortar_Click(object s, RoutedEventArgs e) => AbrirEnRecortes();
+
+    /// <summary>✂ Abre lo que se ve (foto o página de PDF) en el editor con regla.</summary>
+    public Recortes.EditorRecorte? AbrirEnRecortes()
+    {
+        try
+        {
+            BitmapSource? img = null;
+            double ppp = 96;
+            if (_esImagen && !_modoTexto && _ruta != null && System.IO.File.Exists(_ruta))
+            {
+                try
+                {
+                    // la foto original, con todos sus píxeles
+                    var bi = new BitmapImage();
+                    bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.UriSource = new Uri(_ruta); bi.EndInit(); bi.Freeze();
+                    img = bi;
+                }
+                catch { img = null; }
+            }
+            if (img == null) { img = Capturar(); if (img != null) ppp = img.DpiX; }
+            if (img == null) { MessageBox.Show("Primero elige una foto o un PDF.", "Recortes JAT"); return null; }
+            string nombre = _ruta != null ? System.IO.Path.GetFileNameWithoutExtension(_ruta) : "Recorte";
+            return Recortes.Recortador.AbrirEditor(img, ppp, nombre);
+        }
+        catch (Exception ex) { App.Anotar(ex); MessageBox.Show("No se pudo abrir: " + ex.Message, "Recortes JAT"); return null; }
+    }
 
     /// <summary>📸 Saca la captura de lo que se ve, la guarda, la copia y abre WhatsApp.</summary>
     public void CapturarYEnviar()
