@@ -2,6 +2,8 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 using ExploradorJat.Core;
 using Windows.Data.Pdf;
@@ -28,6 +30,65 @@ public partial class VistaPrevia : UserControl
 
     public VistaPrevia() => InitializeComponent();
 
+    /// <summary>Se pide abrir la vista en grande (botón ⛶).</summary>
+    public event Action? PedirGrande;
+    public bool MostrarBotonGrande { set => BtnGrande.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }
+    DispatcherTimer? _relojAviso;
+
+    void Grande_Click(object s, RoutedEventArgs e) => PedirGrande?.Invoke();
+    void Captura_Click(object s, RoutedEventArgs e) => CapturarYEnviar();
+
+    /// <summary>📸 Saca la captura de lo que se ve, la guarda, la copia y abre WhatsApp.</summary>
+    public void CapturarYEnviar()
+    {
+        try
+        {
+            var img = Capturar();
+            if (img == null) { AvisarCaptura("⚠ No hay nada para capturar. Elige un archivo primero."); return; }
+            var r = Capturas.Enviar(img, Nombre.Text);
+            AvisarCaptura(r.WhatsAppAbierto
+                ? "📸 Captura lista y copiada. En WhatsApp abre el chat y presiona Ctrl+V para pegarla."
+                : "📸 Captura lista y copiada. Abre WhatsApp, entra al chat y presiona Ctrl+V.");
+        }
+        catch (Exception ex) { App.Anotar(ex); AvisarCaptura("⚠ No se pudo sacar la captura: " + ex.Message); }
+    }
+
+    void AvisarCaptura(string t)
+    {
+        AvisoCapturaTexto.Text = t;
+        AvisoCaptura.Visibility = Visibility.Visible;
+        _relojAviso?.Stop();
+        _relojAviso = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        _relojAviso.Tick += (_, _) => { _relojAviso?.Stop(); AvisoCaptura.Visibility = Visibility.Collapsed; };
+        _relojAviso.Start();
+    }
+
+    /// <summary>Imagen de lo que se ve (la foto, la página del PDF, el texto o el video), a la resolución de la pantalla.</summary>
+    public BitmapSource? Capturar()
+    {
+        FrameworkElement el = Imagen.Visibility == Visibility.Visible ? Imagen
+            : Texto.Visibility == Visibility.Visible ? Texto
+            : Medio.Visibility == Visibility.Visible ? Medio
+            : Zona;
+        if (Info.Visibility == Visibility.Visible && el == Zona && IconoGrande.Source == null) return null;
+        el.UpdateLayout();
+        double w = el.ActualWidth, h = el.ActualHeight;
+        if (w < 4 || h < 4) return null;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        // al menos 1200 píxeles de ancho para que se lea bien en el celular
+        double escala = Math.Max(dpi.DpiScaleX, Math.Min(3, 1200 / w));
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(el), null, new Rect(0, 0, w, h));
+        }
+        var rtb = new RenderTargetBitmap((int)Math.Ceiling(w * escala), (int)Math.Ceiling(h * escala), 96 * escala, 96 * escala, PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        rtb.Freeze();
+        return rtb;
+    }
+
     public void Limpiar() => _ = Mostrar(null);
 
     public async Task Mostrar(Entrada? e)
@@ -40,6 +101,7 @@ public partial class VistaPrevia : UserControl
         Info.Visibility = Visibility.Visible;
         _pdf = null;
 
+        AvisoCaptura.Visibility = Visibility.Collapsed;
         if (e == null)
         {
             IconoGrande.Source = null;

@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         AplicarDistribucion();
         CargarLugares();
 
+        Previa.PedirGrande += AbrirPreviaGrande;
         PreviewKeyDown += Ventana_PreviewKeyDown;
         PreviewMouseWheel += Ventana_PreviewMouseWheel;
         Closing += (_, _) => Guardar();
@@ -788,7 +789,14 @@ public partial class MainWindow : Window
             await Task.Delay(1500);
             AbrirPreviaGrande();
             await Task.Delay(3000);
-            if (_previaGrande != null) { Capturar(_previaGrande, Path.Combine(salida, "4_vista_grande.png")); _previaGrande.Close(); }
+            if (_previaGrande != null)
+            {
+                Capturas.NoAbrirWhatsApp = true;
+                _previaGrande.Vista.CapturarYEnviar();   // prueba real: guarda la captura en Imágenes\Capturas Explorador JAT
+                await Task.Delay(800);
+                Capturar(_previaGrande, Path.Combine(salida, "4_vista_grande.png"));
+                _previaGrande.Close();
+            }
 
             // 6) Buscar en subcarpetas
             Izquierdo.Navegar(demo);

@@ -51,6 +51,13 @@ Para usuarios sin experiencia: sin tildes ni mayúsculas ("cancion" encuentra "C
 - [x] Buscador en subcarpetas (núcleo Buscador.cs + 10 pruebas duras: 20.000 archivos en ~0,2 s)
 - [x] Caja de búsqueda en su propia fila, de todo el ancho, con borde verde (v1.2.1); F3 y Ctrl+F la enfocan
 
+## Hecho en v1.3.0 (15 dic 2026)
+Jorge pidió que la vista previa se vea en una sola pantalla y un botón para tomar captura y enviarla por WhatsApp.
+Lluvia de ideas: abrir directo en pantalla completa (sin bordes) con F11 o doble clic para volver a ventana; barra arriba con ayuda y botones grandes; la captura toma solo lo que se ve (foto/página/texto/video) a mínimo 1200 px de ancho para que se lea en el celular; se guarda en Imágenes\\Capturas Explorador JAT (respaldo: no se pierde), se copia como imagen Y como archivo (WhatsApp de escritorio y WhatsApp Web aceptan Ctrl+V) y se abre WhatsApp de escritorio (o WhatsApp Web si no está). Botón también en el panel de vista previa de la ventana principal, junto a "⛶ Ver en grande". Tecla C.
+Descartado: mandar directo a un contacto (WhatsApp no deja que otros programas envíen imágenes sin que la persona elija el chat).
+- [x] Vista grande en pantalla completa + F11/doble clic
+- [x] 📸 Captura → WhatsApp (botón y tecla C), con prueba automática que revisa que se guarde el archivo
+
 ## Pendientes / ideas
 - [ ] Buscar también dentro del contenido de los archivos (texto de PDF, Word)
 - [ ] Buscar dentro de los ZIP

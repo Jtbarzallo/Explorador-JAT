@@ -7,10 +7,11 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" x:Name="Zona">
-            <Image x:Name="Imagen" Stretch="Uniform" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Image x:Name="Imagen" Stretch="Uniform" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
             <TextBox x:Name="Texto" IsReadOnly="True" FontFamily="Consolas" TextWrapping="NoWrap" Visibility="Collapsed"
                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="#FAFAFA"/>
             <MediaElement x:Name="Medio" LoadedBehavior="Manual" UnloadedBehavior="Stop" Visibility="Collapsed" Stretch="Uniform"/>
@@ -28,7 +29,20 @@
             <Button x:Name="BtnPlay" Content="⏯ Reproducir / Pausa" Click="Play_Click"/>
         </StackPanel>
 
-        <Border Grid.Row="2" Background="{StaticResource Fondo}" CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
+        <!-- Ver en grande y captura para WhatsApp -->
+        <StackPanel Grid.Row="2" Margin="0,6,0,0">
+            <WrapPanel HorizontalAlignment="Center">
+                <Button x:Name="BtnGrande" Content="⛶ Ver en grande" Click="Grande_Click" ToolTip="Pantalla completa (barra espaciadora)"/>
+                <Button x:Name="BtnCaptura" Content="📸 Captura → WhatsApp" Style="{StaticResource BotonVerde}" Click="Captura_Click"
+                        ToolTip="Saca una captura de lo que se ve, la copia y abre WhatsApp: solo pega con Ctrl+V (tecla C)"/>
+            </WrapPanel>
+            <Border x:Name="AvisoCaptura" Background="{StaticResource VerdeClaro}" BorderBrush="{StaticResource Verde}" BorderThickness="1"
+                    CornerRadius="6" Padding="10,6" Margin="0,6,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="AvisoCapturaTexto" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Row="3" Background="{StaticResource Fondo}" CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
             <StackPanel>
                 <TextBlock x:Name="Nombre" FontWeight="Bold" TextWrapping="Wrap"/>
                 <TextBlock x:Name="Detalle" Foreground="#444" TextWrapping="Wrap"/>

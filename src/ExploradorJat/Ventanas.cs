@@ -64,6 +64,8 @@ sealed class VentanaPrevia : Window
 {
     public VistaPrevia Vista { get; } = new();
     public event Action<int>? Navegar;
+    readonly Button _btnModo;
+    bool _completa;
 
     public VentanaPrevia(Window dueno)
     {
@@ -71,28 +73,62 @@ sealed class VentanaPrevia : Window
         Width = Math.Min(1100, SystemParameters.WorkArea.Width * 0.8);
         Height = Math.Min(800, SystemParameters.WorkArea.Height * 0.85);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontSize = dueno.FontSize; ShowInTaskbar = false;
+        FontSize = dueno.FontSize; ShowInTaskbar = false; Background = Brushes.White;
         var dp = new DockPanel();
-        var ayuda = new TextBlock
+
+        var barra = new DockPanel { Background = (Brush)Application.Current.FindResource("Fondo") };
+        var cerrar = new Button { Content = "✖ Cerrar (Esc)" };
+        cerrar.Click += (_, _) => Close();
+        DockPanel.SetDock(cerrar, Dock.Right);
+        _btnModo = new Button();
+        _btnModo.Click += (_, _) => PantallaCompleta(!_completa);
+        DockPanel.SetDock(_btnModo, Dock.Right);
+        barra.Children.Add(cerrar); barra.Children.Add(_btnModo);
+        barra.Children.Add(new TextBlock
         {
-            Text = "Espacio o Esc = cerrar   ·   ↑ ↓ = archivo anterior / siguiente   ·   Enter = abrir",
-            Foreground = Brushes.Gray, Margin = new Thickness(10, 4, 10, 4), HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        DockPanel.SetDock(ayuda, Dock.Bottom);
-        dp.Children.Add(ayuda);
+            Text = "Espacio/Esc = cerrar  ·  ↑ ↓ = anterior / siguiente  ·  Enter = abrir  ·  C = 📸 captura para WhatsApp  ·  F11 = pantalla completa",
+            Foreground = Brushes.DimGray, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        DockPanel.SetDock(barra, Dock.Top);
+        dp.Children.Add(barra);
+        Vista.MostrarBotonGrande = false;
         dp.Children.Add(Vista);
         Content = dp;
+        Vista.MouseDoubleClick += (_, _) => PantallaCompleta(!_completa);
         PreviewKeyDown += (_, e) =>
         {
+            if (Keyboard.FocusedElement is TextBox && e.Key is not (Key.Escape or Key.F11)) return; // dentro del texto las flechas mueven el texto
             switch (e.Key)
             {
                 case Key.Space: case Key.Escape: Close(); e.Handled = true; break;
                 case Key.Down: case Key.Right: Navegar?.Invoke(1); e.Handled = true; break;
                 case Key.Up: case Key.Left: Navegar?.Invoke(-1); e.Handled = true; break;
                 case Key.Enter: Navegar?.Invoke(0); e.Handled = true; break;
+                case Key.F11: PantallaCompleta(!_completa); e.Handled = true; break;
+                case Key.C when (Keyboard.Modifiers & ModifierKeys.Control) == 0: Vista.CapturarYEnviar(); e.Handled = true; break;
             }
         };
         Closed += (_, _) => Vista.Detener();
+        PantallaCompleta(true); // se abre ocupando toda la pantalla
+    }
+
+    /// <summary>Pantalla completa (sin bordes, toda la pantalla) o ventana normal.</summary>
+    public void PantallaCompleta(bool si)
+    {
+        _completa = si;
+        if (si)
+        {
+            WindowState = WindowState.Normal; // para que el cambio de estilo se aplique bien
+            WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+            _btnModo.Content = "🗗 Ventana (F11)";
+        }
+        else
+        {
+            WindowStyle = WindowStyle.SingleBorderWindow; ResizeMode = ResizeMode.CanResize;
+            WindowState = WindowState.Normal;
+            _btnModo.Content = "⛶ Pantalla completa (F11)";
+        }
     }
 }
 
@@ -115,7 +151,8 @@ sealed class VentanaAcerca : Window
         {
             ("Enter / doble clic", "Abrir (un ZIP se abre como carpeta)"),
             ("Retroceso · Alt+←  Alt+→", "Subir · Atrás · Adelante"),
-            ("Barra espaciadora", "Vista previa en grande"),
+            ("Barra espaciadora", "Vista previa en pantalla completa (F11 = ventana)"),
+            ("C (en la vista grande)", "📸 Captura para WhatsApp: se copia y se abre WhatsApp, pega con Ctrl+V"),
             ("Tab", "Cambiar de panel (izquierdo / derecho)"),
             ("F5 · F6", "Copiar · Mover al otro panel"),
             ("Ctrl+C · Ctrl+X · Ctrl+V", "Copiar · Cortar · Pegar"),

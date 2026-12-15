@@ -33,3 +33,9 @@
 
 ## 15 dic 2026 — v1.2.1
 - La captura mostró que en paneles angostos la caja de búsqueda tapaba la barra de la ruta. Ahora la búsqueda tiene su propia fila, de todo el ancho, debajo de la ruta, con la ayuda "escribe y presiona Enter para buscar también en subcarpetas".
+
+## 15 dic 2026 — v1.3.0: pantalla completa y captura para WhatsApp
+- Pedido: vista previa en una sola pantalla + botón de captura para enviar por WhatsApp.
+- La vista grande (barra espaciadora o "⛶ Ver en grande") abre en pantalla completa; F11 o doble clic cambia a ventana.
+- Botón "📸 Captura → WhatsApp" (y tecla C): captura de lo que se ve, guardada en Imágenes\Capturas Explorador JAT (respaldo), copiada (imagen + archivo) y abre WhatsApp de escritorio o WhatsApp Web; la persona solo pega con Ctrl+V.
+- GitHub Actions revisa que la captura se guarde de verdad.
