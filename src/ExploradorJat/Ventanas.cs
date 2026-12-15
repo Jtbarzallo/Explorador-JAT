@@ -120,6 +120,7 @@ sealed class VentanaAcerca : Window
             ("F5 · F6", "Copiar · Mover al otro panel"),
             ("Ctrl+C · Ctrl+X · Ctrl+V", "Copiar · Cortar · Pegar"),
             ("F2 · Ctrl+M", "Renombrar uno · Renombrar varios"),
+            ("Ctrl+E", "📡 Enviar al celular u otra PC (JAT Drop)"),
             ("Supr", "Mandar a la Papelera"),
             ("Ctrl+Z", "Deshacer lo último"),
             ("Ctrl+Shift+N · F7", "Nueva carpeta"),

@@ -40,7 +40,11 @@ vista previa con Espacio, renombrar muchos a la vez, ZIP como carpeta y Deshacer
 - [x] Prueba de arranque automática en Windows con captura de pantalla
 - [x] Ruta siempre visible (muestra el final en rutas largas, v1.0.2); filtro abajo; nombres de carpetas de Windows en español; "1 elemento"
 
+## Hecho en v1.1.0
+- [x] 📡 Enviar a… (botón, clic derecho y Ctrl+E): envía al celular u otra PC con JAT Drop por WiFi. Usa una copia del núcleo de JAT Drop (carpeta src/ExploradorJat/JatDrop: si cambia el núcleo en el repo JAT-Drop, copiarlo aquí). Busca con puerto propio para no chocar con JAT Drop abierto en la misma PC.
+
 ## Pendientes / ideas
+- [ ] Recibir archivos de JAT Drop directamente en Explorador JAT
 - [ ] Probar en la PC de Jorge con Windows 10 (pendiente de su prueba)
 - [ ] Miniaturas de fotos en la lista (vista de íconos grandes)
 - [ ] Buscar en subcarpetas (búsqueda profunda), no solo filtrar la carpeta actual

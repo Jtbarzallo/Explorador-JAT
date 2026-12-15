@@ -20,3 +20,7 @@
 ## 14 dic 2026 — v1.0.3
 - Agregado a "Mis Programas JAT" (sección En tu computadora, enlace directo al .exe).
 - Capturas automáticas: GitHub crea una carpeta de ejemplo (fotos, ZIP, documentos) y el programa se fotografía solo a 1600×900 (modo oculto `--capturas`, no toca la configuración del usuario).
+
+## 14 dic 2026 — v1.1.0
+- Nuevo botón "📡 Enviar a…" (también en el clic derecho y con Ctrl+E): manda lo elegido con JAT Drop (repo Jtbarzallo/JAT-Drop) al celular u otra PC del mismo WiFi. Lo que está dentro de un ZIP se saca primero a una carpeta temporal.
+- El núcleo de JAT Drop se copió en src/ExploradorJat/JatDrop. El descubrimiento usa un puerto propio para no chocar con JAT Drop abierto en la misma PC (lo cubre una prueba nueva en el repo de JAT Drop).

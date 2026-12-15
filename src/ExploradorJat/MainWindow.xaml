@@ -25,6 +25,7 @@
                     <Button Content="✏ Renombrar varios" Click="RenombrarVarios_Click" ToolTip="Ctrl+M"/>
                     <Button Content="➡ Copiar al otro lado" Click="CopiarOtro_Click" ToolTip="F5" x:Name="BtnCopiarOtro"/>
                     <Button Content="➡ Mover al otro lado" Click="MoverOtro_Click" ToolTip="F6" x:Name="BtnMoverOtro"/>
+                    <Button Content="📡 Enviar a…" Click="EnviarJatDrop_Click" ToolTip="Enviar al celular u otra PC por WiFi con JAT Drop (Ctrl+E)"/>
                     <Button Content="🗜 Comprimir" Click="Comprimir_Click" ToolTip="Crear un ZIP con lo elegido"/>
                     <Button Content="📦 Extraer aquí" Click="Extraer_Click" ToolTip="Sacar todo lo del ZIP elegido"/>
                     <ToggleButton x:Name="TgDosPaneles" Content="◫ Dos paneles" Click="DosPaneles_Click" ToolTip="Ver dos carpetas lado a lado"/>

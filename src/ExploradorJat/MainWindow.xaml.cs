@@ -285,6 +285,7 @@ public partial class MainWindow : Window
             case Key.V when ctrl: Pegar(); e.Handled = true; break;
             case Key.A when ctrl: _activo.SeleccionarTodo(); e.Handled = true; break;
             case Key.M when ctrl: RenombrarVarios_Click(this, e); e.Handled = true; break;
+            case Key.E when ctrl: EnviarJatDrop_Click(this, e); e.Handled = true; break;
         }
     }
 
@@ -565,6 +566,23 @@ public partial class MainWindow : Window
         await Ejecutar("Extrayendo", (p, ct) => OperacionesArchivo.ExtraerAqui(ruta, ct).op);
     }
 
+    /// <summary>📡 Enviar lo elegido al celular u otra PC con JAT Drop (por WiFi).</summary>
+    async void EnviarJatDrop_Click(object s, RoutedEventArgs e)
+    {
+        var elegidos = _activo.Seleccionados.Where(x => x.Ruta.Length > 3).ToList();
+        if (elegidos.Count == 0) { Avisar("⚠ Elige primero qué quieres enviar."); return; }
+        var rutas = new List<string>();
+        try
+        {
+            Mouse.OverrideCursor = Cursors.Wait;
+            foreach (var x in elegidos)
+                rutas.Add(x.DentroDeZip ? await Task.Run(() => OperacionesArchivo.ExtraerTemporal(x.Ruta)) : x.Ruta);
+        }
+        catch (Exception ex) { Error("No se pudo preparar el envío", ex); return; }
+        finally { Mouse.OverrideCursor = null; }
+        new VentanaEnviar(this, rutas).ShowDialog();
+    }
+
     void Deshacer_Click(object s, RoutedEventArgs e)
     {
         if (_operacion != null) { Avisar("⏳ Espera que termine la operación actual."); return; }
@@ -615,6 +633,7 @@ public partial class MainWindow : Window
             }
             menu.Items.Add(Opcion("Copiar", () => Portapapeles(false), "Ctrl+C"));
             if (!enZip && !raiz) menu.Items.Add(Opcion("Cortar", () => Portapapeles(true), "Ctrl+X"));
+            if (!raiz) menu.Items.Add(Opcion("📡 Enviar con JAT Drop…", () => EnviarJatDrop_Click(this, new RoutedEventArgs()), "Ctrl+E"));
             if (TgDosPaneles.IsChecked == true)
             {
                 menu.Items.Add(Opcion("Copiar al otro lado", () => CopiarOtro_Click(this, new RoutedEventArgs()), "F5"));
