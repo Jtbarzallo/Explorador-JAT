@@ -810,6 +810,29 @@ public partial class MainWindow : Window
             Izquierdo.SalirBusqueda();
             await Task.Delay(1000);
 
+            // 7) Seleccionar y copiar texto de un PDF
+            string docs = Path.Combine(demo, "Documentos");
+            string pdf = Path.Combine(docs, "Factura 001-001-000123.pdf");
+            TextoPdf.CrearEjemplo(pdf, new[]
+            {
+                new[] { "Factura 001-001-000123", "Tecnodigi CIA Ltda  -  RUC 0190000000001", "Fecha: 15/12/2026", "",
+                        "Cliente: Jorge Andrés Toledo", "Dirección: Cuenca, Ecuador", "",
+                        "Cant.   Descripción                       Valor", "2       Parlante Bluetooth             $ 90,00",
+                        "1       Guitarra acústica              $ 120,00", "", "Subtotal: $ 210,00", "IVA 15%: $ 31,50", "Total: $ 241,50" },
+                new[] { "Condiciones de garantía", "La garantía cubre defectos de fábrica por 12 meses." },
+            });
+            Panel_Activado(Derecho);
+            Derecho.Navegar(docs, true, pdf);
+            await Task.Delay(3500);
+            await Previa.AlternarTexto();
+            await Task.Delay(1500);
+            Previa.SeleccionarEjemplo("Cliente:", 28);
+            await Task.Delay(800);
+            Avisar("🔤 Texto del PDF: selecciona con el ratón y copia con Ctrl+C");
+            Capturar(this, Path.Combine(salida, "7_pdf_texto.png"));
+            await Previa.AlternarTexto();
+            Panel_Activado(Izquierdo);
+
             // 5) Ayuda con los atajos y la firma
             var ayuda = new VentanaAcerca(this, _almacen.RutaRespaldo) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             ayuda.Show();

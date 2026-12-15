@@ -458,6 +458,51 @@ Prueba("Buscar: tope de 5000 resultados (no llena la memoria)", () =>
 Prueba("Buscar: carpeta que no existe da error claro", () =>
     Lanza<DirectoryNotFoundException>(() => Buscar(Aqui("no-existe"), "x"), "no existe"));
 
+// ================= TEXTO DE PDF (seleccionar y copiar) =================
+Prueba("PDF: saca el texto de cada página en orden", () =>
+{
+    var pdf = Aqui("factura.pdf");
+    TextoPdf.CrearEjemplo(pdf, new[]
+    {
+        new[] { "Factura 001-001-000123", "Cliente: Tecnodigi CIA Ltda", "", "Total: $25,50" },
+        new[] { "Segunda hoja", "Gracias por su compra" },
+    });
+    Igual(2, TextoPdf.Paginas(pdf));
+    var p1 = TextoPdf.TextoPagina(pdf, 1);
+    Cierto(p1.Contains("Factura 001-001-000123"), "título: " + p1);
+    Cierto(p1.Contains("Total: $25,50"), "total: " + p1);
+    Cierto(p1.IndexOf("Cliente") < p1.IndexOf("Total"), "orden de arriba hacia abajo: " + p1);
+    Cierto(TextoPdf.TextoPagina(pdf, 2).Contains("Gracias por su compra"), "página 2");
+});
+Prueba("PDF: tildes y ñ se copian bien", () =>
+{
+    var pdf = Aqui("tildes.pdf");
+    TextoPdf.CrearEjemplo(pdf, new[] { new[] { "Señor Año", "Canción de Cuenca" } });
+    var t = TextoPdf.TextoPagina(pdf, 1);
+    Cierto(t.Contains("Señor Año") && t.Contains("Canción"), t);
+});
+Prueba("PDF: copiar todo marca cada página", () =>
+{
+    var pdf = Aqui("todo.pdf");
+    TextoPdf.CrearEjemplo(pdf, new[] { new[] { "Uno" }, new[] { "Dos" }, new[] { "Tres" } });
+    var t = TextoPdf.TextoTodo(pdf);
+    Cierto(t.Contains("--- Página 2 ---") && t.Contains("Tres"), t);
+    Cierto(t.IndexOf("Uno") < t.IndexOf("Dos") && t.IndexOf("Dos") < t.IndexOf("Tres"), "orden de páginas");
+});
+Prueba("PDF: página sin texto (escaneada) devuelve vacío", () =>
+{
+    var pdf = Aqui("vacio.pdf");
+    TextoPdf.CrearEjemplo(pdf, new[] { Array.Empty<string>() });
+    Igual("", TextoPdf.TextoPagina(pdf, 1));
+});
+Prueba("PDF: archivo dañado da un mensaje claro", () =>
+{
+    var malo = Archivo("malo.pdf", "esto no es un pdf");
+    Lanza<InvalidDataException>(() => TextoPdf.TextoPagina(malo, 1), "dañado");
+    var pdf = Aqui("ok.pdf"); TextoPdf.CrearEjemplo(pdf, new[] { new[] { "x" } });
+    Lanza<ArgumentOutOfRangeException>(() => TextoPdf.TextoPagina(pdf, 5), "página que no existe");
+});
+
 // ================= CONFIGURACIÓN CON RESPALDO =================
 Prueba("Configuración: guarda en los dos lugares y lee", () =>
 {

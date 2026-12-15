@@ -24,6 +24,10 @@ public partial class VistaPrevia : UserControl
     { ".mp3", ".wav", ".wma", ".m4a", ".aac", ".mp4", ".wmv", ".avi", ".mov", ".m4v", ".mkv" };
 
     int _version;
+    // Seleccionar texto (PDF y fotos)
+    string? _ruta;
+    bool _esPdf, _esImagen, _modoTexto;
+    readonly Dictionary<uint, (string texto, bool ocr)> _textoPaginas = new();
     PdfDocument? _pdf;
     uint _paginaPdf;
     bool _reproduciendo;
@@ -100,6 +104,10 @@ public partial class VistaPrevia : UserControl
         Controles.Visibility = Visibility.Collapsed;
         Info.Visibility = Visibility.Visible;
         _pdf = null;
+        _ruta = null; _esPdf = _esImagen = _modoTexto = false; _textoPaginas.Clear();
+        BtnTexto.Visibility = BtnCopiarTexto.Visibility = BtnCopiarPdf.Visibility = Visibility.Collapsed;
+        BtnTexto.Content = "🔤 Seleccionar texto";
+        Texto.TextWrapping = TextWrapping.NoWrap;
 
         AvisoCaptura.Visibility = Visibility.Collapsed;
         if (e == null)
@@ -148,6 +156,8 @@ public partial class VistaPrevia : UserControl
 
         try
         {
+            _ruta = ruta; _esPdf = ext == ".pdf"; _esImagen = Imagenes.Contains(ext);
+            if (_esPdf || _esImagen) BtnTexto.Visibility = Visibility.Visible;
             if (Imagenes.Contains(ext)) await MostrarImagen(ruta, v);
             else if (Textos.Contains(ext)) await MostrarTexto(ruta, v);
             else if (ext == ".pdf") await MostrarPdf(ruta, v);
@@ -256,6 +266,114 @@ public partial class VistaPrevia : UserControl
         Pagina.Text = $"{_paginaPdf + 1} de {_pdf.PageCount}";
         BtnAnterior.IsEnabled = _paginaPdf > 0;
         BtnSiguiente.IsEnabled = _paginaPdf + 1 < _pdf.PageCount;
+        if (_modoTexto) await AplicarModoTexto();
+    }
+
+    // ===================== SELECCIONAR Y COPIAR TEXTO =====================
+    async void BtnTexto_Click(object s, RoutedEventArgs e) => await AlternarTexto();
+
+    public async Task AlternarTexto()
+    {
+        _modoTexto = !_modoTexto;
+        await AplicarModoTexto();
+    }
+
+    /// <summary>Solo para las capturas automáticas: marca una parte del texto como si la persona la hubiera seleccionado.</summary>
+    public void SeleccionarEjemplo(string desde, int largo)
+    {
+        int i = Texto.Text.IndexOf(desde, StringComparison.Ordinal);
+        if (i >= 0) { Texto.Focus(); Texto.Select(i, Math.Min(largo, Texto.Text.Length - i)); }
+    }
+
+    /// <summary>Muestra el texto de la página (o de la foto) para seleccionarlo, o vuelve a la imagen.</summary>
+    async Task AplicarModoTexto()
+    {
+        int v = _version;
+        if (!_modoTexto || _ruta == null)
+        {
+            Texto.Visibility = Visibility.Collapsed;
+            Texto.TextWrapping = TextWrapping.NoWrap;
+            if (Imagen.Source != null) Imagen.Visibility = Visibility.Visible;
+            BtnTexto.Content = "🔤 Seleccionar texto";
+            BtnCopiarTexto.Visibility = BtnCopiarPdf.Visibility = Visibility.Collapsed;
+            return;
+        }
+        BtnTexto.Content = _esPdf ? "🖼 Ver la página" : "🖼 Ver la foto";
+        Imagen.Visibility = Visibility.Collapsed;
+        Info.Visibility = Visibility.Collapsed;
+        Texto.TextWrapping = TextWrapping.Wrap;
+        Texto.FontSize = FontSize * 1.1;
+        Texto.Visibility = Visibility.Visible;
+        Texto.Text = "⏳ Leyendo el texto…";
+        string texto; bool ocr = false;
+        try
+        {
+            if (_esPdf)
+            {
+                uint pg = _paginaPdf;
+                if (_textoPaginas.TryGetValue(pg, out var guardado)) (texto, ocr) = guardado;
+                else
+                {
+                    string ruta = _ruta;
+                    texto = await Task.Run(() => TextoPdf.TextoPagina(ruta, (int)pg + 1));
+                    if (string.IsNullOrWhiteSpace(texto))
+                    {
+                        // PDF escaneado: no tiene texto, se lee la imagen con el OCR de Windows
+                        Texto.Text = "⏳ Esta página es una imagen escaneada. Leyendo las letras…";
+                        texto = await LectorTexto.DePaginaPdf(ruta, pg);
+                        ocr = true;
+                    }
+                    _textoPaginas[pg] = (texto, ocr);
+                }
+            }
+            else { texto = await LectorTexto.DeImagen(_ruta); ocr = true; }
+        }
+        catch (Exception ex)
+        {
+            if (v != _version || !_modoTexto) return;
+            Texto.Text = "⚠ " + ex.Message;
+            return;
+        }
+        if (v != _version || !_modoTexto) return;
+        Texto.Text = texto.Length == 0 ? "No se encontró texto aquí." : texto;
+        BtnCopiarTexto.Visibility = texto.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnCopiarPdf.Visibility = _esPdf && _pdf != null && _pdf.PageCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+        AvisarCaptura("🔤 Selecciona con el ratón y copia con Ctrl+C, o toca 📋 Copiar texto." +
+            (ocr && texto.Length > 0 ? " Este texto se leyó de la imagen: revisa que esté bien escrito." : ""));
+        Texto.Focus();
+    }
+
+    void CopiarTexto_Click(object s, RoutedEventArgs e)
+    {
+        string t = Texto.SelectedText.Length > 0 ? Texto.SelectedText : Texto.Text;
+        if (Copiar(t)) AvisarCaptura(Texto.SelectedText.Length > 0
+            ? "📋 Copiado lo que seleccionaste. Pégalo con Ctrl+V en Word, WhatsApp, Excel…"
+            : "📋 Copiado todo el texto de " + (_esPdf ? "la página" : "la foto") + ". Pégalo con Ctrl+V.");
+    }
+
+    async void CopiarPdf_Click(object s, RoutedEventArgs e)
+    {
+        if (_ruta == null) return;
+        string ruta = _ruta;
+        AvisarCaptura("⏳ Copiando el texto de todas las páginas…");
+        try
+        {
+            var t = await Task.Run(() => TextoPdf.TextoTodo(ruta));
+            if (string.IsNullOrWhiteSpace(t.Replace("---", "").Replace("Página", "")))
+            { AvisarCaptura("⚠ Este PDF es escaneado: copia el texto página por página."); return; }
+            if (Copiar(t)) AvisarCaptura("📋 Copiado el texto de todo el PDF. Pégalo con Ctrl+V.");
+        }
+        catch (Exception ex) { AvisarCaptura("⚠ " + ex.Message); }
+    }
+
+    static bool Copiar(string t)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            try { Clipboard.SetText(t); return true; }
+            catch { Thread.Sleep(100); }
+        }
+        return false;
     }
 
     async void Anterior_Click(object s, RoutedEventArgs e)

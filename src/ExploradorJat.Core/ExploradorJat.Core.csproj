@@ -5,4 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ExploradorJat.Core</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Leer el texto de los PDF (licencia Apache 2.0) -->
+    <PackageReference Include="PdfPig" Version="0.1.9" />
+  </ItemGroup>
 </Project>

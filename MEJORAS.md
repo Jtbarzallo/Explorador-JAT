@@ -58,7 +58,13 @@ Descartado: mandar directo a un contacto (WhatsApp no deja que otros programas e
 - [x] Vista grande en pantalla completa + F11/doble clic
 - [x] 📸 Captura → WhatsApp (botón y tecla C), con prueba automática que revisa que se guarde el archivo
 
+## Hecho en v1.4.0 (15 dic 2026)
+Jorge pidió editar PDF, "más que nada poder seleccionar texto para copiar y pegar".
+Lluvia de ideas: la vista del PDF es una imagen (Windows.Data.Pdf no da texto) → se agrega PdfPig (gratis, Apache 2.0) para sacar el texto con sus líneas y columnas (tabulador entre columnas, útil para pegar facturas en Excel). PDF escaneados no tienen texto → OCR de Windows 10/11 (sin internet), y de paso funciona con fotos de documentos. Botón "🔤 Seleccionar texto" ↔ "🖼 Ver la página"; "📋 Copiar texto" (lo seleccionado o toda la página) y "📋 Copiar todo el PDF"; aviso si el texto vino del OCR para revisarlo. Caché del texto por página para que pasar páginas sea rápido.
+- [x] Seleccionar y copiar texto de PDF (núcleo TextoPdf.cs + 5 pruebas duras) y de fotos/PDF escaneados (OCR de Windows)
+
 ## Pendientes / ideas
+- [ ] Editar PDF de verdad: escribir texto encima, firmar, unir/separar páginas, girar (Jorge dijo "editar PDF" pero priorizó copiar texto)
 - [ ] Buscar también dentro del contenido de los archivos (texto de PDF, Word)
 - [ ] Buscar dentro de los ZIP
 - [ ] Recibir archivos de JAT Drop directamente en Explorador JAT

@@ -152,6 +152,7 @@ sealed class VentanaAcerca : Window
             ("Enter / doble clic", "Abrir (un ZIP se abre como carpeta)"),
             ("Retroceso · Alt+←  Alt+→", "Subir · Atrás · Adelante"),
             ("Barra espaciadora", "Vista previa en pantalla completa (F11 = ventana)"),
+            ("🔤 Seleccionar texto", "En PDF y fotos: muestra el texto para copiarlo (Ctrl+C)"),
             ("C (en la vista grande)", "📸 Captura para WhatsApp: se copia y se abre WhatsApp, pega con Ctrl+V"),
             ("Tab", "Cambiar de panel (izquierdo / derecho)"),
             ("F5 · F6", "Copiar · Mover al otro panel"),

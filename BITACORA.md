@@ -39,3 +39,10 @@
 - La vista grande (barra espaciadora o "⛶ Ver en grande") abre en pantalla completa; F11 o doble clic cambia a ventana.
 - Botón "📸 Captura → WhatsApp" (y tecla C): captura de lo que se ve, guardada en Imágenes\Capturas Explorador JAT (respaldo), copiada (imagen + archivo) y abre WhatsApp de escritorio o WhatsApp Web; la persona solo pega con Ctrl+V.
 - GitHub Actions revisa que la captura se guarde de verdad.
+
+## 15 dic 2026 — v1.4.0: seleccionar y copiar texto de PDF
+- Pedido: "editar PDF, más que nada seleccionar texto para copiar y pegar".
+- Botón "🔤 Seleccionar texto" en la vista previa (PDF y fotos): muestra el texto de la página para seleccionarlo y copiarlo; "📋 Copiar texto" y "📋 Copiar todo el PDF".
+- Texto con PdfPig (respeta líneas; columnas separadas con tabulador). PDF escaneados y fotos: OCR de Windows (sin internet), con aviso de revisar.
+- Pruebas nuevas del núcleo (texto por página, tildes y ñ, todo el PDF, página escaneada, PDF dañado). Captura automática 7_pdf_texto.
+- Pendiente anotado: edición completa de PDF (escribir, firmar, unir, girar).

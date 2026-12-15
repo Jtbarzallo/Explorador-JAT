@@ -33,6 +33,12 @@
         <StackPanel Grid.Row="2" Margin="0,6,0,0">
             <WrapPanel HorizontalAlignment="Center">
                 <Button x:Name="BtnGrande" Content="⛶ Ver en grande" Click="Grande_Click" ToolTip="Pantalla completa (barra espaciadora)"/>
+                <Button x:Name="BtnTexto" Content="🔤 Seleccionar texto" Click="BtnTexto_Click" Visibility="Collapsed"
+                        ToolTip="Muestra el texto para seleccionarlo con el ratón y copiarlo (también de PDF escaneados y fotos)"/>
+                <Button x:Name="BtnCopiarTexto" Content="📋 Copiar texto" Click="CopiarTexto_Click" Visibility="Collapsed"
+                        ToolTip="Copia lo que seleccionaste (o todo el texto de la página si no seleccionaste nada)"/>
+                <Button x:Name="BtnCopiarPdf" Content="📋 Copiar todo el PDF" Click="CopiarPdf_Click" Visibility="Collapsed"
+                        ToolTip="Copia el texto de todas las páginas"/>
                 <Button x:Name="BtnCaptura" Content="📸 Captura → WhatsApp" Style="{StaticResource BotonVerde}" Click="Captura_Click"
                         ToolTip="Saca una captura de lo que se ve, la copia y abre WhatsApp: solo pega con Ctrl+V (tecla C)"/>
             </WrapPanel>
