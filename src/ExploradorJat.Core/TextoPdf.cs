@@ -90,8 +90,20 @@ public static class TextoPdf
     public static void CrearEjemplo(string ruta, IReadOnlyList<IReadOnlyList<string>> paginas)
     {
         var b = new PdfDocumentBuilder();
-        var letra = b.AddStandard14Font(Standard14Font.Helvetica);
-        var negrita = b.AddStandard14Font(Standard14Font.HelveticaBold);
+        // Con la letra Arial de Windows se pueden escribir tildes y ñ; las letras básicas del PDF no las tienen
+        string fuentes = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+        string arial = Path.Combine(fuentes, "arial.ttf"), arialB = Path.Combine(fuentes, "arialbd.ttf");
+        PdfDocumentBuilder.AddedFont letra, negrita;
+        if (File.Exists(arial) && File.Exists(arialB))
+        {
+            letra = b.AddTrueTypeFont(File.ReadAllBytes(arial));
+            negrita = b.AddTrueTypeFont(File.ReadAllBytes(arialB));
+        }
+        else
+        {
+            letra = b.AddStandard14Font(Standard14Font.Helvetica);
+            negrita = b.AddStandard14Font(Standard14Font.HelveticaBold);
+        }
         foreach (var lineas in paginas)
         {
             var p = b.AddPage(PageSize.A4);
