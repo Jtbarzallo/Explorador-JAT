@@ -43,11 +43,20 @@ vista previa con Espacio, renombrar muchos a la vez, ZIP como carpeta y Deshacer
 ## Hecho en v1.1.0
 - [x] 📡 Enviar a… (botón, clic derecho y Ctrl+E): envía al celular u otra PC con JAT Drop por WiFi. Usa una copia del núcleo de JAT Drop (carpeta src/ExploradorJat/JatDrop: si cambia el núcleo en el repo JAT-Drop, copiarlo aquí). Busca con puerto propio para no chocar con JAT Drop abierto en la misma PC.
 
+## Hecho en v1.2.0 (15 dic 2026)
+Jorge no encontraba cómo buscar: el filtro estaba escondido abajo y solo servía para la carpeta abierta.
+Lluvia de ideas → la caja de búsqueda tiene que estar arriba, a la vista y con borde verde; escribir filtra al instante (como antes); Enter busca en todas las subcarpetas.
+Que no sea lento: busca en segundo plano, los resultados aparecen mientras busca, Esc la para, máximo 5000 resultados, no entra a accesos directos de carpeta (evita vueltas infinitas), se salta carpetas sin permiso.
+Para usuarios sin experiencia: sin tildes ni mayúsculas ("cancion" encuentra "Canción"), varias palabras en cualquier orden, *.pdf, columna "Está en la carpeta", clic derecho → Abrir la carpeta donde está, Esc o ◀ vuelve a la carpeta, mensaje claro si no encuentra nada. Desde "Este equipo" busca en todos los discos.
+- [x] Buscador en subcarpetas (núcleo Buscador.cs + 10 pruebas duras: 20.000 archivos en ~0,2 s)
+- [x] Caja de búsqueda arriba con borde verde; F3 y Ctrl+F la enfocan
+
 ## Pendientes / ideas
+- [ ] Buscar también dentro del contenido de los archivos (texto de PDF, Word)
+- [ ] Buscar dentro de los ZIP
 - [ ] Recibir archivos de JAT Drop directamente en Explorador JAT
 - [ ] Probar en la PC de Jorge con Windows 10 (pendiente de su prueba)
 - [ ] Miniaturas de fotos en la lista (vista de íconos grandes)
-- [ ] Buscar en subcarpetas (búsqueda profunda), no solo filtrar la carpeta actual
 - [ ] Calcular el tamaño de las carpetas
 - [ ] Modo oscuro
 - [ ] Abrir otros comprimidos (.rar, .7z) como carpeta

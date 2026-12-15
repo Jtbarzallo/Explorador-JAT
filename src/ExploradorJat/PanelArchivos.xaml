@@ -58,6 +58,14 @@
                 <Button DockPanel.Dock="Left" Content="▶" Click="Adelante_Click" ToolTip="Adelante (Alt+→)" x:Name="BtnAdelante"/>
                 <Button DockPanel.Dock="Left" Content="▲" Click="Arriba_Click" ToolTip="Carpeta de arriba (Retroceso)"/>
                 <Button DockPanel.Dock="Left" Content="⟳" Click="Refrescar_Click" ToolTip="Actualizar (Ctrl+R)"/>
+                <Grid DockPanel.Dock="Right" Width="240" Margin="4,0,0,0">
+                    <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" PreviewKeyDown="Filtro_PreviewKeyDown" Padding="6,4,30,4"
+                             BorderBrush="{StaticResource Verde}" BorderThickness="2"
+                             ToolTip="Escribe parte del nombre. Enter = buscar también en todas las subcarpetas (Ctrl+F)"/>
+                    <TextBlock Text="🔍 Buscar archivo…" Foreground="#666" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
+                    <Button x:Name="BtnLimpiarBusqueda" Content="✕" HorizontalAlignment="Right" Padding="6,0" Margin="0,4,4,4" Background="Transparent" BorderThickness="0"
+                            Click="LimpiarBusqueda_Click" ToolTip="Borrar la búsqueda (Esc)" Visibility="Collapsed"/>
+                </Grid>
                 <TextBox x:Name="Direccion" MinWidth="80" PreviewKeyDown="Direccion_PreviewKeyDown" GotKeyboardFocus="Direccion_GotKeyboardFocus"
                          ToolTip="Escribe una ruta y presiona Enter (Ctrl+L)"/>
             </DockPanel>
@@ -96,6 +104,9 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
+                        <GridViewColumn x:Name="ColCarpeta" Width="0" DisplayMemberBinding="{Binding Carpeta}">
+                            <GridViewColumn.Header><GridViewColumnHeader Tag="Carpeta" Content="Está en la carpeta" Padding="8,4"/></GridViewColumn.Header>
+                        </GridViewColumn>
                         <GridViewColumn Width="160" DisplayMemberBinding="{Binding Modificado}">
                             <GridViewColumn.Header><GridViewColumnHeader Tag="Fecha" Content="Modificado" Padding="8,4"/></GridViewColumn.Header>
                         </GridViewColumn>
@@ -114,15 +125,9 @@
             <TextBlock x:Name="Aviso" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="20" IsHitTestVisible="False" Visibility="Collapsed"/>
 
-            <!-- Barra inferior del panel: filtro + estado -->
-            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="4,2">
-                <DockPanel>
-                    <Grid DockPanel.Dock="Right" Width="140">
-                        <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" ToolTip="Filtrar esta carpeta (Ctrl+F)" PreviewKeyDown="Filtro_PreviewKeyDown"/>
-                        <TextBlock Text="🔍 Filtrar…" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
-                    </Grid>
-                    <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0"/>
-                </DockPanel>
+            <!-- Barra inferior del panel -->
+            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="8,3">
+                <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             </Border>
         </Grid>
     </Border>

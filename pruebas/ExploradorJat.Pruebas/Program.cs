@@ -384,6 +384,80 @@ Prueba("Lote: carpetas no reciben extensión inventada", () =>
     Igual("mi.carpeta_2026", f[0].NombreNuevo);
 });
 
+// ================= BUSCAR EN SUBCARPETAS =================
+List<Entrada> Buscar(string raiz, string texto, bool ocultos = false)
+{ var l = new List<Entrada>(); Buscador.Buscar(raiz, texto, l.Add, null, ocultos); return l; }
+Prueba("Buscar: encuentra en subcarpetas profundas", () =>
+{
+    Archivo("b/Factura enero.pdf"); Archivo("b/2025/marzo/Factura marzo.pdf"); Archivo("b/2025/marzo/foto.jpg"); Carpeta("b/Facturas viejas");
+    var r = Buscar(Aqui("b"), "factura");
+    Igual("Factura enero.pdf|Facturas viejas|Factura marzo.pdf", string.Join("|", r.Select(e => e.Nombre)));
+    Cierto(r.Single(e => e.Nombre == "Facturas viejas").EsCarpeta, "también encuentra carpetas");
+});
+Prueba("Buscar: sin importar tildes ni mayúsculas", () =>
+{
+    Archivo("t/Canción de Año Nuevo.mp3"); Archivo("t/CANCION.txt"); Archivo("t/otra.mp3");
+    Igual(2, Buscar(Aqui("t"), "cancion").Count, "sin tilde");
+    Igual(2, Buscar(Aqui("t"), "CANCIÓN").Count, "con tilde y mayúsculas");
+    Igual(1, Buscar(Aqui("t"), "ano nuevo").Count, "ñ sin tilde");
+});
+Prueba("Buscar: varias palabras en cualquier orden", () =>
+{
+    Archivo("p/Enero - Factura 12.pdf"); Archivo("p/Factura febrero.pdf");
+    Igual("Enero - Factura 12.pdf", Buscar(Aqui("p"), "factura enero").Single().Nombre);
+});
+Prueba("Buscar: comodines *.pdf y ?", () =>
+{
+    Archivo("w/a.pdf"); Archivo("w/sub/b.PDF"); Archivo("w/c.pdf.txt"); Archivo("w/foto01.jpg"); Archivo("w/foto1.jpg");
+    Igual(2, Buscar(Aqui("w"), "*.pdf").Count, "*.pdf");
+    Igual("foto01.jpg", Buscar(Aqui("w"), "foto??.jpg").Single().Nombre, "??");
+});
+Prueba("Buscar: texto vacío no busca nada", () =>
+{
+    Archivo("v/x.txt");
+    Igual(0, Buscar(Aqui("v"), "   ").Count);
+});
+Prueba("Buscar: salta ocultos salvo que se pida", () =>
+{
+    var o = Archivo("h/secreto informe.txt");
+    if (OperatingSystem.IsWindows()) File.SetAttributes(o, FileAttributes.Hidden);
+    else { File.Move(o, Aqui("h/.oculto informe.txt")); File.SetAttributes(Aqui("h/.oculto informe.txt"), FileAttributes.Hidden); }
+    Archivo("h/informe visible.txt");
+    Igual(1, Buscar(Aqui("h"), "informe").Count, "sin ocultos");
+    Igual(2, Buscar(Aqui("h"), "informe", ocultos: true).Count, "con ocultos");
+});
+Prueba("Buscar: se puede detener (Esc) y no se congela", () =>
+{
+    for (int i = 0; i < 300; i++) Archivo($"c/sub{i}/archivo{i}.txt");
+    var cts = new CancellationTokenSource();
+    int vistos = 0;
+    Lanza<OperationCanceledException>(() => Buscador.Buscar(Aqui("c"), "archivo", _ => { if (++vistos == 10) cts.Cancel(); }, null, false, cts.Token), "cancelar");
+    Cierto(vistos < 300, "paró antes de terminar");
+});
+Prueba("Buscar: 20.000 archivos en 200 carpetas en menos de 4 segundos", () =>
+{
+    for (int d = 0; d < 200; d++)
+    {
+        var c = Carpeta($"g/carpeta{d}/interna");
+        for (int i = 0; i < 100; i++) File.WriteAllBytes(Path.Combine(c, $"doc{d}_{i}.dat"), Array.Empty<byte>());
+    }
+    File.WriteAllText(Aqui("g/carpeta150/interna/Contrato firmado.pdf"), "x");
+    var sw = Stopwatch.StartNew();
+    var r = Buscar(Aqui("g"), "contrato");
+    sw.Stop();
+    Igual(1, r.Count); Igual("Contrato firmado.pdf", r[0].Nombre);
+    Cierto(sw.ElapsedMilliseconds < 4000, $"tardó {sw.ElapsedMilliseconds} ms");
+    Console.WriteLine($"      (buscó en 20.000 archivos en {sw.ElapsedMilliseconds} ms)");
+});
+Prueba("Buscar: tope de 5000 resultados (no llena la memoria)", () =>
+{
+    var c = Carpeta("m");
+    for (int i = 0; i < 5200; i++) File.WriteAllBytes(Path.Combine(c, $"x{i}.dat"), Array.Empty<byte>());
+    Igual(Buscador.MaximoResultados, Buscar(c, "x").Count);
+});
+Prueba("Buscar: carpeta que no existe da error claro", () =>
+    Lanza<DirectoryNotFoundException>(() => Buscar(Aqui("no-existe"), "x"), "no existe"));
+
 // ================= CONFIGURACIÓN CON RESPALDO =================
 Prueba("Configuración: guarda en los dos lugares y lee", () =>
 {

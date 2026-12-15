@@ -251,7 +251,7 @@ public partial class MainWindow : Window
         if (ctrl && k == Key.W) { _activo.CerrarPestana(); e.Handled = true; return; }
         if (ctrl && k == Key.Tab) { _activo.SiguientePestana(shift ? -1 : 1); e.Handled = true; return; }
         if (ctrl && k == Key.L || k == Key.F4 && !alt) { _activo.EnfocarDireccion(); e.Handled = true; return; }
-        if (ctrl && k == Key.F) { _activo.EnfocarFiltro(); e.Handled = true; return; }
+        if (ctrl && k == Key.F || k == Key.F3) { _activo.EnfocarFiltro(); e.Handled = true; return; }
         if (ctrl && k == Key.R) { _activo.Refrescar(); e.Handled = true; return; }
         if (ctrl && k is Key.OemPlus or Key.Add) { CambiarLetra(+1); e.Handled = true; return; }
         if (ctrl && k is Key.OemMinus or Key.Subtract) { CambiarLetra(-1); e.Handled = true; return; }
@@ -507,7 +507,8 @@ public partial class MainWindow : Window
         {
             var (op, ruta) = OperacionesArchivo.Renombrar(e.Ruta, nuevo);
             _historial.Registrar(op);
-            _activo.Navegar(_activo.RutaActual, false, ruta);
+            if (_activo.EnBusqueda) _activo.Refrescar(); // en resultados de búsqueda: volver a buscar
+            else _activo.Navegar(_activo.RutaActual, false, ruta);
             Avisar("✏ " + op.Descripcion);
         }
         catch (Exception ex) { Error("No se pudo renombrar", ex); }
@@ -627,6 +628,11 @@ public partial class MainWindow : Window
             {
                 menu.Items.Add(Opcion(uno.EsZip ? "Abrir como carpeta" : "Abrir", () => Abrir(p, uno), "Enter"));
                 if (uno.EsCarpeta || uno.EsZip) menu.Items.Add(Opcion("Abrir en pestaña nueva", () => p.NuevaPestana(uno.Ruta)));
+                if (p.EnBusqueda)
+                {
+                    var carpeta = Path.GetDirectoryName(uno.Ruta);
+                    if (carpeta != null) menu.Items.Add(Opcion("📂 Abrir la carpeta donde está", () => p.Navegar(carpeta, true, uno.Ruta)));
+                }
                 if (uno.EsZip) menu.Items.Add(Opcion("Abrir con Windows", () => Nativo.Abrir(uno.Ruta)));
                 if (!uno.EsCarpeta) menu.Items.Add(Opcion("Ver en grande", AbrirPreviaGrande, "Espacio"));
                 menu.Items.Add(new Separator());
@@ -783,6 +789,18 @@ public partial class MainWindow : Window
             AbrirPreviaGrande();
             await Task.Delay(3000);
             if (_previaGrande != null) { Capturar(_previaGrande, Path.Combine(salida, "4_vista_grande.png")); _previaGrande.Close(); }
+
+            // 6) Buscar en subcarpetas
+            Izquierdo.Navegar(demo);
+            await Task.Delay(2000);
+            Izquierdo.BuscarEnSubcarpetas("jpg");
+            await Task.Delay(3500);
+            Izquierdo.MoverSeleccion(2);
+            await Task.Delay(2500);
+            Avisar("🔍 Resultados de la búsqueda: doble clic para abrir · clic derecho → Abrir la carpeta donde está");
+            Capturar(this, Path.Combine(salida, "6_buscar.png"));
+            Izquierdo.SalirBusqueda();
+            await Task.Delay(1000);
 
             // 5) Ayuda con los atajos y la firma
             var ayuda = new VentanaAcerca(this, _almacen.RutaRespaldo) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };

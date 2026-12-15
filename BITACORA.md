@@ -24,3 +24,9 @@
 ## 14 dic 2026 — v1.1.0
 - Nuevo botón "📡 Enviar a…" (también en el clic derecho y con Ctrl+E): manda lo elegido con JAT Drop (repo Jtbarzallo/JAT-Drop) al celular u otra PC del mismo WiFi. Lo que está dentro de un ZIP se saca primero a una carpeta temporal.
 - El núcleo de JAT Drop se copió en src/ExploradorJat/JatDrop. El descubrimiento usa un puerto propio para no chocar con JAT Drop abierto en la misma PC (lo cubre una prueba nueva en el repo de JAT Drop).
+
+## 15 dic 2026 — v1.2.0: buscador
+- Jorge: "no me permite buscar archivo o no sé dónde y cómo se hace". El filtro estaba abajo y solo buscaba en la carpeta abierta.
+- Nueva caja "🔍 Buscar archivo…" arriba a la derecha de cada panel (borde verde). Escribir filtra la carpeta; Enter busca en todas las subcarpetas, con resultados que aparecen mientras busca, columna "Está en la carpeta", Esc para detener o volver.
+- Núcleo Buscador.cs: sin tildes/mayúsculas, varias palabras, comodines, tope 5000, se puede cancelar. 66 pruebas duras en total, todas bien.
+- Captura automática nueva: 6_buscar.

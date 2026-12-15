@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -21,6 +22,8 @@ public sealed class ItemVista
     public string Modificado => E.ModificadoTexto;
     public string Tipo => E.TipoTexto;
     public string Tamano => E.TamanoTexto;
+    /// <summary>Carpeta donde está (se ve en los resultados de búsqueda).</summary>
+    public string Carpeta => Path.GetDirectoryName(E.Ruta) ?? "";
     public bool Oculto => E.Oculto;
     public ImageSource? Icono => Iconos.Para(E);
     public override string ToString() => E.Nombre;
@@ -30,7 +33,10 @@ public sealed class Pestana : INotifyPropertyChanged
 {
     string _ruta = "";
     public string Ruta { get => _ruta; set { _ruta = value; Avisar(); Avisar(nameof(Titulo)); } }
-    public string Titulo => PanelArchivos.TituloDe(_ruta);
+    public string Titulo => _busqueda != null ? "🔍 " + _busqueda : PanelArchivos.TituloDe(_ruta);
+    string? _busqueda;
+    /// <summary>Texto buscado (si la pestaña muestra resultados de búsqueda).</summary>
+    public string? Busqueda { get => _busqueda; set { _busqueda = value; Avisar(nameof(Titulo)); } }
     public Stack<string> Atras { get; } = new();
     public Stack<string> Adelante { get; } = new();
     public HashSet<string> SeleccionGuardada { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -50,6 +56,11 @@ public partial class PanelArchivos : UserControl
     string _orden = "Nombre"; bool _ordenAsc = true;
     Point _inicioArrastre; bool _puedeArrastrar;
     bool _cambiandoPestana;
+    // Búsqueda en subcarpetas
+    CancellationTokenSource? _ctsBusqueda;
+    bool _buscando;
+    string _progresoBusqueda = "";
+    public bool EnBusqueda => PestanaActual?.Busqueda != null;
 
     public bool MostrarOcultos { get; set; }
     public string RutaActual => PestanaActual?.Ruta ?? EsteEquipo;
@@ -69,7 +80,13 @@ public partial class PanelArchivos : UserControl
         ListaPestanas.ItemsSource = _pestanas;
         Lista.AddHandler(GridViewColumnHeader.ClickEvent, new RoutedEventHandler(Encabezado_Click));
         _refrescoDiferido = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _refrescoDiferido.Tick += (_, _) => { _refrescoDiferido.Stop(); _ = Cargar(conservarSeleccion: true); };
+        _refrescoDiferido.Tick += (_, _) => { _refrescoDiferido.Stop(); if (!EnBusqueda) _ = Cargar(conservarSeleccion: true); };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            if (_buscando) { DetenerBusqueda(); e.Handled = true; }
+            else if (EnBusqueda && Keyboard.FocusedElement is not TextBox) { SalirBusqueda(); e.Handled = true; }
+        };
         PreviewMouseDown += (_, _) => Activado?.Invoke(this);
     }
 
@@ -152,6 +169,9 @@ public partial class PanelArchivos : UserControl
         foreach (Pestana vieja in e.RemovedItems.OfType<Pestana>())
             vieja.SeleccionGuardada = Seleccionados.Select(x => x.Ruta).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (PestanaActual == null) return;
+        DetenerBusqueda();
+        foreach (var x in _pestanas) x.Busqueda = null;
+        ColCarpeta.Width = 0;
         _cambiandoPestana = true;
         Filtro.Text = "";
         _cambiandoPestana = false;
@@ -165,7 +185,8 @@ public partial class PanelArchivos : UserControl
         var p = PestanaActual;
         if (p == null) return;
         ruta = Normalizar(ruta);
-        if (string.Equals(ruta, p.Ruta, StringComparison.OrdinalIgnoreCase) && seleccionar == null) { _ = Cargar(true); return; }
+        bool veniaDeBusqueda = QuitarModoBusqueda();
+        if (string.Equals(ruta, p.Ruta, StringComparison.OrdinalIgnoreCase) && seleccionar == null) { _ = Cargar(!veniaDeBusqueda); return; }
         if (guardarHistorial) { p.Atras.Push(p.Ruta); p.Adelante.Clear(); }
         p.Ruta = ruta;
         Filtro.Text = "";
@@ -185,6 +206,7 @@ public partial class PanelArchivos : UserControl
 
     public void Atras()
     {
+        if (EnBusqueda) { SalirBusqueda(); return; } // Atrás desde los resultados vuelve a la carpeta
         var p = PestanaActual; if (p == null || p.Atras.Count == 0) return;
         string actual = p.Ruta;
         p.Adelante.Push(actual);
@@ -200,12 +222,131 @@ public partial class PanelArchivos : UserControl
 
     public void Arriba()
     {
+        if (EnBusqueda) { SalirBusqueda(); return; }
         if (RutaActual == EsteEquipo) return;
         var padre = Listador.CarpetaPadre(RutaActual);
         Navegar(padre ?? EsteEquipo, true, RutaActual);
     }
 
-    public void Refrescar() => _ = Cargar(conservarSeleccion: true);
+    public void Refrescar()
+    {
+        if (EnBusqueda) BuscarEnSubcarpetas(PestanaActual!.Busqueda!);
+        else _ = Cargar(conservarSeleccion: true);
+    }
+
+    // ===================== BUSCAR EN SUBCARPETAS =====================
+    /// <summary>Busca por nombre en la carpeta actual y todas sus subcarpetas. Los resultados van apareciendo mientras busca.</summary>
+    public async void BuscarEnSubcarpetas(string texto)
+    {
+        texto = texto.Trim();
+        var p = PestanaActual;
+        if (p == null || texto.Length == 0) return;
+        string raiz = p.Ruta;
+        if (RutaZip.Dividir(raiz, out _, out _)) { MostrarAviso("⚠ Dentro de un ZIP no se puede buscar en subcarpetas. Usa el filtro (escribe sin presionar Enter)."); return; }
+        var raices = raiz == EsteEquipo
+            ? DriveInfo.GetDrives().Where(d => { try { return d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable; } catch { return false; } }).Select(d => d.Name).ToList()
+            : new List<string> { raiz };
+
+        DetenerBusqueda();
+        _carga?.Cancel();
+        Vigilar(null);
+        var cts = new CancellationTokenSource();
+        _ctsBusqueda = cts;
+        _buscando = true;
+        p.Busqueda = texto;
+        if (Filtro.Text != texto) { _cambiandoPestana = true; Filtro.Text = texto; _cambiandoPestana = false; }
+        ColCarpeta.Width = 300;
+        _todos = new();
+        Lista.ItemsSource = null;
+        string lugar = raiz == EsteEquipo ? "todos los discos" : TituloDe(raiz);
+        MostrarAviso($"⏳ Buscando \"{texto}\" en {lugar}…");
+        _progresoBusqueda = "⏳ Buscando…   ·   Esc = parar";
+        ActualizarEstado();
+
+        var cola = new ConcurrentQueue<Entrada>();
+        string revisando = ""; int total = 0;
+        void Volcar()
+        {
+            if (cts != _ctsBusqueda) return;
+            bool hubo = false;
+            while (cola.TryDequeue(out var en)) { _todos.Add(new ItemVista(en)); hubo = true; }
+            if (hubo)
+            {
+                var sel = Seleccionados.Select(x => x.Ruta).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                Mostrar();
+                foreach (var i in Lista.Items.OfType<ItemVista>().Where(i => sel.Contains(i.E.Ruta))) Lista.SelectedItems.Add(i);
+                MostrarAviso(null);
+            }
+            if (_buscando)
+            {
+                _progresoBusqueda = $"⏳ Buscando… {_todos.Count} encontrados · revisando {TituloDe(revisando)}   ·   Esc = parar";
+                ActualizarEstado();
+            }
+        }
+        var reloj = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        reloj.Tick += (_, _) => Volcar();
+        reloj.Start();
+        bool ocultos = MostrarOcultos, detenido = false;
+        string? error = null;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var r in raices)
+                {
+                    cts.Token.ThrowIfCancellationRequested();
+                    try { total += Buscador.Buscar(r, texto, cola.Enqueue, (c, _) => { if (c.Length > 0) revisando = c; }, ocultos, cts.Token); }
+                    catch (DirectoryNotFoundException) { }
+                    if (total >= Buscador.MaximoResultados) break;
+                }
+            }, cts.Token);
+        }
+        catch (OperationCanceledException) { detenido = true; }
+        catch (Exception ex) { error = ex.Message; }
+        reloj.Stop();
+        if (cts != _ctsBusqueda) return; // empezó otra búsqueda o se salió
+        _buscando = false;
+        Volcar();
+        if (_todos.Count == 0)
+            MostrarAviso(error != null ? "⚠ " + error :
+                $"No se encontró nada con \"{texto}\" en {lugar}.\n\nPrueba con una parte del nombre, sin tildes,\no con *.pdf para ver todos los PDF.");
+        _progresoBusqueda = (detenido ? "⏹ Búsqueda detenida · " : "✔ ") +
+            $"{_todos.Count} encontrados en {lugar} y sus subcarpetas" +
+            (_todos.Count >= Buscador.MaximoResultados ? $" (se muestran los primeros {Buscador.MaximoResultados})" : "") +
+            "   ·   Esc o ◀ = volver a la carpeta";
+        ActualizarEstado();
+        if (Lista.Items.Count > 0 && Lista.SelectedItem == null) Lista.SelectedIndex = 0;
+    }
+
+    /// <summary>Para la búsqueda (deja lo que ya encontró).</summary>
+    public void DetenerBusqueda()
+    {
+        _ctsBusqueda?.Cancel();
+        if (_buscando)
+        {
+            _buscando = false;
+            _progresoBusqueda = $"⏹ Búsqueda detenida · {_todos.Count} encontrados   ·   Esc o ◀ = volver a la carpeta";
+            ActualizarEstado();
+        }
+    }
+
+    /// <summary>Quita el modo búsqueda sin recargar. Devuelve true si estaba buscando.</summary>
+    bool QuitarModoBusqueda()
+    {
+        var p = PestanaActual;
+        if (p?.Busqueda == null) return false;
+        _ctsBusqueda?.Cancel(); _ctsBusqueda = null; _buscando = false;
+        p.Busqueda = null;
+        ColCarpeta.Width = 0;
+        _cambiandoPestana = true; Filtro.Text = ""; _cambiandoPestana = false;
+        return true;
+    }
+
+    /// <summary>Sale de los resultados y vuelve a mostrar la carpeta.</summary>
+    public void SalirBusqueda()
+    {
+        if (QuitarModoBusqueda()) _ = Cargar(conservarSeleccion: false);
+    }
 
     /// <summary>Lee la carpeta en segundo plano: la ventana nunca se congela aunque la carpeta sea lenta o de red.</summary>
     async Task Cargar(bool conservarSeleccion, HashSet<string>? seleccionar = null)
@@ -331,12 +472,14 @@ public partial class PanelArchivos : UserControl
     {
         IEnumerable<ItemVista> q = _todos;
         var f = Filtro.Text.Trim();
-        if (f.Length > 0) q = q.Where(i => i.Nombre.Contains(f, StringComparison.CurrentCultureIgnoreCase));
+        // filtro rápido de la carpeta (sin tildes ni mayúsculas); en los resultados de búsqueda no se vuelve a filtrar
+        if (f.Length > 0 && !EnBusqueda) { var cr = Buscador.Preparar(f); q = q.Where(i => Buscador.Coincide(i.Nombre, cr)); }
         Comparison<ItemVista> comp = _orden switch
         {
             "Fecha" => (a, b) => a.E.Modificado.CompareTo(b.E.Modificado),
             "Tipo" => (a, b) => { int c = string.Compare(a.Tipo, b.Tipo, StringComparison.CurrentCultureIgnoreCase); return c != 0 ? c : OrdenNatural.Instancia.Compare(a.Nombre, b.Nombre); },
             "Tamano" => (a, b) => a.E.Tamano.CompareTo(b.E.Tamano),
+            "Carpeta" => (a, b) => { int c = OrdenNatural.Instancia.Compare(a.Carpeta, b.Carpeta); return c != 0 ? c : OrdenNatural.Instancia.Compare(a.Nombre, b.Nombre); },
             _ => (a, b) => OrdenNatural.Instancia.Compare(a.Nombre, b.Nombre),
         };
         var lista = q.ToList();
@@ -348,6 +491,7 @@ public partial class PanelArchivos : UserControl
         });
         Lista.ItemsSource = lista;
         FiltroGuia.Visibility = Filtro.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnLimpiarBusqueda.Visibility = Filtro.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ActualizarEstado();
     }
 
@@ -360,11 +504,36 @@ public partial class PanelArchivos : UserControl
         foreach (var i in Lista.Items.OfType<ItemVista>().Where(i => sel.Contains(i.E.Ruta))) Lista.SelectedItems.Add(i);
     }
 
-    void Filtro_TextChanged(object s, TextChangedEventArgs e) { if (!_cambiandoPestana) Mostrar(); }
+    void Filtro_TextChanged(object s, TextChangedEventArgs e)
+    {
+        if (_cambiandoPestana) return;
+        FiltroGuia.Visibility = Filtro.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnLimpiarBusqueda.Visibility = Filtro.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (EnBusqueda) { if (Filtro.Text.Length == 0) SalirBusqueda(); return; } // en resultados: Enter vuelve a buscar
+        Mostrar();
+    }
+
     void Filtro_PreviewKeyDown(object s, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) { Filtro.Text = ""; Lista.Focus(); e.Handled = true; }
-        else if (e.Key is Key.Enter or Key.Down) { EnfocarLista(); e.Handled = true; }
+        if (e.Key == Key.Escape)
+        {
+            if (_buscando) DetenerBusqueda();
+            else if (EnBusqueda) SalirBusqueda();
+            else { Filtro.Text = ""; EnfocarLista(); }
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            if (Filtro.Text.Trim().Length > 0) BuscarEnSubcarpetas(Filtro.Text);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Down) { EnfocarLista(); e.Handled = true; }
+    }
+
+    void LimpiarBusqueda_Click(object s, RoutedEventArgs e)
+    {
+        if (EnBusqueda) SalirBusqueda(); else Filtro.Text = "";
+        EnfocarLista();
     }
 
     public void EnfocarFiltro() { Filtro.Focus(); Filtro.SelectAll(); }
@@ -432,8 +601,13 @@ public partial class PanelArchivos : UserControl
     {
         int total = Lista.Items.Count;
         var sel = Seleccionados;
-        string t = total == 1 ? "1 elemento" : $"{total} elementos";
-        if (_todos.Count != total) t += $" (de {_todos.Count}, filtrados)";
+        string t;
+        if (EnBusqueda) t = _progresoBusqueda;
+        else
+        {
+            t = total == 1 ? "1 elemento" : $"{total} elementos";
+            if (_todos.Count != total) t += $" (de {_todos.Count} en esta carpeta)   ·   Enter = buscar también en subcarpetas";
+        }
         if (sel.Count > 0)
         {
             long bytes = sel.Where(x => !x.EsCarpeta).Sum(x => x.Tamano);

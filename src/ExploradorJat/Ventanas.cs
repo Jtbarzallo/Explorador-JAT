@@ -125,7 +125,8 @@ sealed class VentanaAcerca : Window
             ("Ctrl+Z", "Deshacer lo último"),
             ("Ctrl+Shift+N · F7", "Nueva carpeta"),
             ("Ctrl+T · Ctrl+W · Ctrl+Tab", "Nueva pestaña · Cerrar · Siguiente"),
-            ("Ctrl+L · Ctrl+F · Ctrl+R", "Escribir ruta · Filtrar · Actualizar"),
+            ("Ctrl+F (o F3) y Enter", "🔍 Buscar archivo en esta carpeta y sus subcarpetas"),
+            ("Ctrl+L · Ctrl+R", "Escribir ruta · Actualizar"),
             ("Ctrl + rueda o Ctrl + / −", "Letra más grande o más pequeña"),
         };
         var g = new Grid();
