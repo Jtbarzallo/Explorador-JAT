@@ -69,6 +69,8 @@ jobs:
           if (-not $p.WaitForExit(120000)) { Stop-Process $p; Write-Error "Las capturas tardaron demasiado"; exit 1 }
           $docs = [Environment]::GetFolderPath("MyDocuments")
           if (Test-Path "$docs\Explorador JAT\errores.log") { Get-Content "$docs\Explorador JAT\errores.log" }
+          $cap = Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyPictures")) "Capturas Explorador JAT") -Filter *.png -ErrorAction SilentlyContinue
+          if ($cap) { Write-Host "OK captura para WhatsApp guardada: $($cap[0].Name) ($([int]($cap[0].Length/1KB)) KB)" } else { Write-Error "No se guardó la captura para WhatsApp"; exit 1 }
           Add-Type -AssemblyName System.Drawing
           $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
           $par = New-Object System.Drawing.Imaging.EncoderParameters 1
