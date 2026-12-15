@@ -1,4 +1,5 @@
 // Copia del núcleo de JAT Drop (repo Jtbarzallo/JAT-Drop, nucleo/JatDrop.Core/Protocolo.cs). Si cambia allá, copiarlo aquí.
+using System.IO;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;

@@ -1,4 +1,5 @@
 // Copia del núcleo de JAT Drop (repo Jtbarzallo/JAT-Drop, nucleo/JatDrop.Core/Transferencia.cs). Si cambia allá, copiarlo aquí.
+using System.IO;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;

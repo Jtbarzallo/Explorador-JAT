@@ -1,4 +1,5 @@
 // Copia del núcleo de JAT Drop (repo Jtbarzallo/JAT-Drop, nucleo/JatDrop.Core/Descubridor.cs). Si cambia allá, copiarlo aquí.
+using System.IO;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
