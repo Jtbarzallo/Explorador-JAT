@@ -59,6 +59,27 @@ jobs:
           if (Test-Path "$docs\Explorador JAT\respaldo_configuracion.json") { Write-Host "OK respaldo de configuración en Documentos" }
           Write-Host "OK el programa arrancó y siguió abierto 15 segundos"
 
+      - name: Capturas del programa con archivos de ejemplo (pantalla grande 1600x900)
+        shell: pwsh
+        run: |
+          $demo = Join-Path $env:RUNNER_TEMP "Ejemplo"
+          $sal = Join-Path $env:RUNNER_TEMP "capturas"
+          ./herramientas/crear_demo.ps1 -Destino $demo
+          $p = Start-Process salida/ExploradorJAT.exe -ArgumentList "--capturas", "`"$demo`"", "`"$sal`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process $p; Write-Error "Las capturas tardaron demasiado"; exit 1 }
+          $docs = [Environment]::GetFolderPath("MyDocuments")
+          if (Test-Path "$docs\Explorador JAT\errores.log") { Get-Content "$docs\Explorador JAT\errores.log" }
+          Add-Type -AssemblyName System.Drawing
+          $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
+          $par = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $par.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 90L
+          Get-ChildItem $sal -Filter *.png | Sort-Object Name | ForEach-Object {
+            $img = [System.Drawing.Image]::FromFile($_.FullName)
+            $jpg = [IO.Path]::ChangeExtension($_.FullName, ".jpg")
+            $img.Save($jpg, $enc, $par); $img.Dispose()
+            Write-Host ("IMG_" + $_.BaseName + ":" + [Convert]::ToBase64String([IO.File]::ReadAllBytes($jpg)))
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

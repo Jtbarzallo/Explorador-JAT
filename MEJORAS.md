@@ -48,4 +48,5 @@ vista previa con Espacio, renombrar muchos a la vez, ZIP como carpeta y Deshacer
 - [ ] Modo oscuro
 - [ ] Abrir otros comprimidos (.rar, .7z) como carpeta
 - [ ] Atajo para abrir una terminal en la carpeta
-- [ ] Agregarlo a "Mis Programas JAT"
+- [x] Agregado a "Mis Programas JAT" (v1.0.3)
+- [x] Capturas automáticas con archivos de ejemplo en cada versión (v1.0.3)

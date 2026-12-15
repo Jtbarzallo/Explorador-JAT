@@ -16,3 +16,7 @@
 
 ## 14 dic 2026 — v1.0.2
 - La barra de ruta muestra el final de la ruta (la carpeta actual) cuando es larga. Filtro un poco más angosto para que se lea el conteo.
+
+## 14 dic 2026 — v1.0.3
+- Agregado a "Mis Programas JAT" (sección En tu computadora, enlace directo al .exe).
+- Capturas automáticas: GitHub crea una carpeta de ejemplo (fotos, ZIP, documentos) y el programa se fotografía solo a 1600×900 (modo oculto `--capturas`, no toca la configuración del usuario).
