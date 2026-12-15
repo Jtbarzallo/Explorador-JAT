@@ -58,11 +58,7 @@
                 <Button DockPanel.Dock="Left" Content="▶" Click="Adelante_Click" ToolTip="Adelante (Alt+→)" x:Name="BtnAdelante"/>
                 <Button DockPanel.Dock="Left" Content="▲" Click="Arriba_Click" ToolTip="Carpeta de arriba (Retroceso)"/>
                 <Button DockPanel.Dock="Left" Content="⟳" Click="Refrescar_Click" ToolTip="Actualizar (Ctrl+R)"/>
-                <Grid DockPanel.Dock="Right" Width="170">
-                    <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" ToolTip="Filtrar esta carpeta (Ctrl+F)" PreviewKeyDown="Filtro_PreviewKeyDown"/>
-                    <TextBlock Text="🔍 Filtrar…" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
-                </Grid>
-                <TextBox x:Name="Direccion" PreviewKeyDown="Direccion_PreviewKeyDown" GotKeyboardFocus="Direccion_GotKeyboardFocus"
+                <TextBox x:Name="Direccion" MinWidth="80" PreviewKeyDown="Direccion_PreviewKeyDown" GotKeyboardFocus="Direccion_GotKeyboardFocus"
                          ToolTip="Escribe una ruta y presiona Enter (Ctrl+L)"/>
             </DockPanel>
 
@@ -89,7 +85,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.View>
                     <GridView>
-                        <GridViewColumn Width="380">
+                        <GridViewColumn Width="300">
                             <GridViewColumn.Header><GridViewColumnHeader Tag="Nombre" Content="Nombre" HorizontalContentAlignment="Left" Padding="8,4"/></GridViewColumn.Header>
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
@@ -118,9 +114,15 @@
             <TextBlock x:Name="Aviso" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="20" IsHitTestVisible="False" Visibility="Collapsed"/>
 
-            <!-- Barra inferior del panel -->
-            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="8,3">
-                <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis"/>
+            <!-- Barra inferior del panel: filtro + estado -->
+            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="4,2">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Right" Width="170">
+                        <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" ToolTip="Filtrar esta carpeta (Ctrl+F)" PreviewKeyDown="Filtro_PreviewKeyDown"/>
+                        <TextBlock Text="🔍 Filtrar…" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
+                    </Grid>
+                    <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0"/>
+                </DockPanel>
             </Border>
         </Grid>
     </Border>

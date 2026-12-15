@@ -8,3 +8,8 @@
 - Pruebas duras: 20.000 archivos listados en ~0,2 s; ZIP malicioso bloqueado; deshacer 50 renombres; intercambio de nombres a↔b; configuración dañada o borrada se recupera del respaldo.
 - Regla de respaldo: configuración en AppData + copia en Documentos\Explorador JAT.
 - GitHub Actions: pruebas → .exe de un solo archivo (no necesita instalar .NET) → Release.
+
+## 14 dic 2026 — v1.0.1 (ajustes tras la prueba de arranque)
+- Se agregó a GitHub Actions una prueba de arranque: abre el .exe en Windows, revisa que siga abierto 15 s, que no anote errores, que al cerrarse guarde el respaldo en Documentos, y saca una captura.
+- La captura mostró: barra de ruta invisible en paneles angostos y filtro cortado → el filtro pasó abajo, junto al conteo; la ruta ocupa todo el ancho.
+- "1 elementos" → "1 elemento"; ícono de disco que no se veía → 💽; carpetas de Windows con nombre en español (Descargas, Documentos…); aviso de favoritos más corto.

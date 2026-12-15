@@ -18,7 +18,7 @@
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="4,0,16,0" FontWeight="Bold" FontSize="20">
                     <Run Text="Explorador" Foreground="{StaticResource Azul}"/><Run Text=" JAT" Foreground="{StaticResource Verde}"/>
                 </TextBlock>
-                <Button DockPanel.Dock="Right" Content="ℹ Ayuda" Click="Acerca_Click" ToolTip="Atajos de teclado y versión (F1)"/>
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="ℹ Ayuda" Click="Acerca_Click" ToolTip="Atajos de teclado y versión (F1)"/>
                 <WrapPanel>
                     <Button x:Name="BtnDeshacer" Content="↶ Deshacer" Click="Deshacer_Click" ToolTip="Deshacer lo último (Ctrl+Z)" IsEnabled="False"/>
                     <Button Content="📁 Nueva carpeta" Click="NuevaCarpeta_Click" ToolTip="Ctrl+Shift+N"/>

@@ -136,7 +136,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(onedrive)) Agregar("☁ OneDrive", onedrive);
 
         l.Add(new Lugar("★ FAVORITOS", "", true));
-        if (_config.Favoritos.Count == 0) l.Add(new Lugar("(clic derecho en una carpeta → Agregar a favoritos)", "", true));
+        if (_config.Favoritos.Count == 0) l.Add(new Lugar("(todavía no hay)", "", true));
         foreach (var f in _config.Favoritos) l.Add(new Lugar("★ " + PanelArchivos.TituloDe(f), f, false, true));
 
         l.Add(new Lugar("💻 ESTE EQUIPO", "", true));
@@ -145,7 +145,7 @@ public partial class MainWindow : Window
         {
             string nombre = d.Name.TrimEnd('\\');
             try { if (d.IsReady && d.VolumeLabel.Length > 0) nombre = $"{d.VolumeLabel} ({nombre})"; } catch { }
-            string icono = d.DriveType switch { DriveType.Removable => "🔌", DriveType.Network => "🌐", DriveType.CDRom => "💿", _ => "🖴" };
+            string icono = d.DriveType switch { DriveType.Removable => "🔌", DriveType.Network => "🌐", DriveType.CDRom => "💿", _ => "💽" };
             l.Add(new Lugar($"{icono} {nombre}", d.Name));
         }
         Lugares.ItemsSource = l;

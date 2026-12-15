@@ -36,6 +36,10 @@ vista previa con Espacio, renombrar muchos a la vez, ZIP como carpeta y Deshacer
 - [x] Firma JanOceans (Ayuda y barra de abajo)
 - [x] 46 pruebas duras del núcleo que corren antes de cada publicación
 
+## Hecho en v1.0.1
+- [x] Prueba de arranque automática en Windows con captura de pantalla
+- [x] Ruta siempre visible; filtro abajo; nombres de carpetas de Windows en español; "1 elemento"
+
 ## Pendientes / ideas
 - [ ] Probar en la PC de Jorge con Windows 10 (pendiente de su prueba)
 - [ ] Miniaturas de fotos en la lista (vista de íconos grandes)

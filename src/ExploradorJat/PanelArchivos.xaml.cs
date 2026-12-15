@@ -78,9 +78,25 @@ public partial class PanelArchivos : UserControl
         if (ruta == EsteEquipo || ruta.Length == 0) return "💻 " + EsteEquipo;
         if (RutaZip.Dividir(ruta, out var zip, out var interior))
             return "🗜 " + (interior.Length == 0 ? Path.GetFileName(zip) : interior[(interior.LastIndexOf('/') + 1)..]);
+        if (Conocidas.Value.TryGetValue(ruta.TrimEnd('\\'), out var conocida)) return conocida;
         var n = Path.GetFileName(ruta.TrimEnd('\\', '/'));
         return string.IsNullOrEmpty(n) ? ruta : n;
     }
+
+    /// <summary>Carpetas de Windows con su nombre en español (en disco se llaman Downloads, Documents…).</summary>
+    static readonly Lazy<Dictionary<string, string>> Conocidas = new(() =>
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        void A(string ruta, string nombre) { if (!string.IsNullOrEmpty(ruta)) d[ruta.TrimEnd('\\')] = nombre; }
+        string perfil = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        A(Path.Combine(perfil, "Downloads"), "Descargas");
+        A(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Documentos");
+        A(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Escritorio");
+        A(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Imágenes");
+        A(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "Música");
+        A(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Videos");
+        return d;
+    });
 
     bool _activo;
     public bool Activo
@@ -414,12 +430,12 @@ public partial class PanelArchivos : UserControl
     {
         int total = Lista.Items.Count;
         var sel = Seleccionados;
-        string t = $"{total} elementos";
+        string t = total == 1 ? "1 elemento" : $"{total} elementos";
         if (_todos.Count != total) t += $" (de {_todos.Count}, filtrados)";
         if (sel.Count > 0)
         {
             long bytes = sel.Where(x => !x.EsCarpeta).Sum(x => x.Tamano);
-            t += $"   ·   {sel.Count} elegidos" + (bytes > 0 ? $" ({Formato.Tamano(bytes)})" : "");
+            t += "   ·   " + (sel.Count == 1 ? "1 elegido" : $"{sel.Count} elegidos") + (bytes > 0 ? $" ({Formato.Tamano(bytes)})" : "");
         }
         if (RutaZip.Dividir(RutaActual, out _, out _)) t += "   ·   🗜 dentro de ZIP (solo lectura)";
         Estado.Text = t;
