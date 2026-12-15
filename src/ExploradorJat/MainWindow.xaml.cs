@@ -857,7 +857,9 @@ public partial class MainWindow : Window
             var foto = Recortes.CapturaPantalla.Tomar();
             var sel = new Recortes.VentanaSeleccion(foto);
             sel.Show();
-            await Task.Delay(1500);
+            await Task.Delay(1000);
+            sel.MostrarEjemplo();
+            await Task.Delay(800);
             Capturar(sel, Path.Combine(salida, "9_seleccion.png"));
             sel.Close();
 

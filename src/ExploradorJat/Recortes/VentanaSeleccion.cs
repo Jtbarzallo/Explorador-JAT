@@ -17,7 +17,7 @@ public sealed class VentanaSeleccion : Window
     readonly FotoPantalla _foto;
     readonly Canvas _lienzo = new();
     readonly Rectangle _marco = new() { Stroke = new SolidColorBrush(Color.FromRgb(46, 204, 113)), StrokeThickness = 3, Visibility = Visibility.Collapsed };
-    readonly Path _sombra = new() { Fill = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)) };
+    readonly Rectangle _sombra = new() { IsHitTestVisible = false, Fill = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)) };
     readonly Border _medida = new() { Background = new SolidColorBrush(Color.FromArgb(220, 14, 42, 71)), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), Visibility = Visibility.Collapsed };
     readonly TextBlock _medidaTexto = new() { Foreground = Brushes.White, FontSize = 15 };
     Point? _inicio;
@@ -38,7 +38,7 @@ public sealed class VentanaSeleccion : Window
 
         var raiz = new Grid();
         raiz.Children.Add(new Image { Source = foto.Imagen, Stretch = Stretch.Fill });
-        _lienzo.Children.Add(_sombra);
+        raiz.Children.Add(_sombra); // oscurece todo menos lo elegido
         _lienzo.Children.Add(_marco);
         _medida.Child = _medidaTexto;
         _lienzo.Children.Add(_medida);
@@ -104,8 +104,18 @@ public sealed class VentanaSeleccion : Window
     /// <summary>Oscurece todo menos lo elegido.</summary>
     void Sombra(Rect? hueco)
     {
-        var todo = new RectangleGeometry(new Rect(0, 0, Math.Max(1, ActualWidth), Math.Max(1, ActualHeight)));
-        _sombra.Data = hueco is Rect h ? new CombinedGeometry(GeometryCombineMode.Exclude, todo, new RectangleGeometry(h)) : todo;
+        if (hueco is not Rect h) { _sombra.Clip = null; return; }
+        var todo = new RectangleGeometry(new Rect(0, 0, Math.Max(1, _sombra.ActualWidth), Math.Max(1, _sombra.ActualHeight)));
+        _sombra.Clip = new CombinedGeometry(GeometryCombineMode.Exclude, todo, new RectangleGeometry(h));
+    }
+
+    /// <summary>Solo para las imágenes de ayuda: muestra un recuadro como si se estuviera arrastrando.</summary>
+    public void MostrarEjemplo()
+    {
+        UpdateLayout();
+        _inicio = new Point(ActualWidth * 0.25, ActualHeight * 0.3);
+        Actualizar(new Point(ActualWidth * 0.7, ActualHeight * 0.75));
+        _inicio = null;
     }
 
     void Terminar(int x, int y, int ancho, int alto)
