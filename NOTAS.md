@@ -1,4 +1,4 @@
-**Explorador JAT 1.2.0** — explorador de archivos para Windows 10 y 11.
+**Explorador JAT 1.2.1** — explorador de archivos para Windows 10 y 11.
 
 - 🔍 Buscar archivo (arriba a la derecha de cada panel, Ctrl+F): escribe y presiona Enter para buscar en todas las subcarpetas; sin tildes ni mayúsculas, varias palabras o *.pdf
 - Pestañas y dos paneles (F5 copia y F6 mueve al otro lado)

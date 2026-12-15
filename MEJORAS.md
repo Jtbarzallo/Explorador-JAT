@@ -49,7 +49,7 @@ Lluvia de ideas → la caja de búsqueda tiene que estar arriba, a la vista y co
 Que no sea lento: busca en segundo plano, los resultados aparecen mientras busca, Esc la para, máximo 5000 resultados, no entra a accesos directos de carpeta (evita vueltas infinitas), se salta carpetas sin permiso.
 Para usuarios sin experiencia: sin tildes ni mayúsculas ("cancion" encuentra "Canción"), varias palabras en cualquier orden, *.pdf, columna "Está en la carpeta", clic derecho → Abrir la carpeta donde está, Esc o ◀ vuelve a la carpeta, mensaje claro si no encuentra nada. Desde "Este equipo" busca en todos los discos.
 - [x] Buscador en subcarpetas (núcleo Buscador.cs + 10 pruebas duras: 20.000 archivos en ~0,2 s)
-- [x] Caja de búsqueda arriba con borde verde; F3 y Ctrl+F la enfocan
+- [x] Caja de búsqueda en su propia fila, de todo el ancho, con borde verde (v1.2.1); F3 y Ctrl+F la enfocan
 
 ## Pendientes / ideas
 - [ ] Buscar también dentro del contenido de los archivos (texto de PDF, Word)

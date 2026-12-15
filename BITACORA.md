@@ -28,5 +28,8 @@
 ## 15 dic 2026 — v1.2.0: buscador
 - Jorge: "no me permite buscar archivo o no sé dónde y cómo se hace". El filtro estaba abajo y solo buscaba en la carpeta abierta.
 - Nueva caja "🔍 Buscar archivo…" arriba a la derecha de cada panel (borde verde). Escribir filtra la carpeta; Enter busca en todas las subcarpetas, con resultados que aparecen mientras busca, columna "Está en la carpeta", Esc para detener o volver.
-- Núcleo Buscador.cs: sin tildes/mayúsculas, varias palabras, comodines, tope 5000, se puede cancelar. 66 pruebas duras en total, todas bien.
+- Núcleo Buscador.cs: sin tildes/mayúsculas, varias palabras, comodines, tope 5000, se puede cancelar. 56 pruebas duras en total, todas bien.
 - Captura automática nueva: 6_buscar.
+
+## 15 dic 2026 — v1.2.1
+- La captura mostró que en paneles angostos la caja de búsqueda tapaba la barra de la ruta. Ahora la búsqueda tiene su propia fila, de todo el ancho, debajo de la ruta, con la ayuda "escribe y presiona Enter para buscar también en subcarpetas".

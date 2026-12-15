@@ -7,6 +7,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -58,20 +59,22 @@
                 <Button DockPanel.Dock="Left" Content="▶" Click="Adelante_Click" ToolTip="Adelante (Alt+→)" x:Name="BtnAdelante"/>
                 <Button DockPanel.Dock="Left" Content="▲" Click="Arriba_Click" ToolTip="Carpeta de arriba (Retroceso)"/>
                 <Button DockPanel.Dock="Left" Content="⟳" Click="Refrescar_Click" ToolTip="Actualizar (Ctrl+R)"/>
-                <Grid DockPanel.Dock="Right" Width="240" Margin="4,0,0,0">
-                    <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" PreviewKeyDown="Filtro_PreviewKeyDown" Padding="6,4,30,4"
-                             BorderBrush="{StaticResource Verde}" BorderThickness="2"
-                             ToolTip="Escribe parte del nombre. Enter = buscar también en todas las subcarpetas (Ctrl+F)"/>
-                    <TextBlock Text="🔍 Buscar archivo…" Foreground="#666" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
-                    <Button x:Name="BtnLimpiarBusqueda" Content="✕" HorizontalAlignment="Right" Padding="6,0" Margin="0,4,4,4" Background="Transparent" BorderThickness="0"
-                            Click="LimpiarBusqueda_Click" ToolTip="Borrar la búsqueda (Esc)" Visibility="Collapsed"/>
-                </Grid>
                 <TextBox x:Name="Direccion" MinWidth="80" PreviewKeyDown="Direccion_PreviewKeyDown" GotKeyboardFocus="Direccion_GotKeyboardFocus"
                          ToolTip="Escribe una ruta y presiona Enter (Ctrl+L)"/>
             </DockPanel>
 
+            <!-- Buscar -->
+                <Grid Grid.Row="2" Margin="4,0,4,4">
+                    <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" PreviewKeyDown="Filtro_PreviewKeyDown" Padding="8,6,30,6"
+                             BorderBrush="{StaticResource Verde}" BorderThickness="2"
+                             ToolTip="Escribe parte del nombre. Enter = buscar también en todas las subcarpetas (Ctrl+F)"/>
+                    <TextBlock Text="🔍 Buscar archivo…  (escribe y presiona Enter para buscar también en subcarpetas)" Foreground="#666" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia" TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="BtnLimpiarBusqueda" Content="✕" HorizontalAlignment="Right" Padding="6,0" Margin="0,4,4,4" Background="Transparent" BorderThickness="0"
+                            Click="LimpiarBusqueda_Click" ToolTip="Borrar la búsqueda (Esc)" Visibility="Collapsed"/>
+                </Grid>
+
             <!-- Lista de archivos -->
-            <ListView x:Name="Lista" Grid.Row="2" SelectionMode="Extended" BorderThickness="0" AllowDrop="True"
+            <ListView x:Name="Lista" Grid.Row="3" SelectionMode="Extended" BorderThickness="0" AllowDrop="True"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.ScrollUnit="Item" ScrollViewer.IsDeferredScrollingEnabled="False"
                       IsTextSearchEnabled="True" TextSearch.TextPath="Nombre"
@@ -122,11 +125,11 @@
                     </GridView>
                 </ListView.View>
             </ListView>
-            <TextBlock x:Name="Aviso" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+            <TextBlock x:Name="Aviso" Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="20" IsHitTestVisible="False" Visibility="Collapsed"/>
 
             <!-- Barra inferior del panel -->
-            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="8,3">
+            <Border Grid.Row="4" Background="{StaticResource Fondo}" Padding="8,3">
                 <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             </Border>
         </Grid>
