@@ -25,6 +25,9 @@ public partial class MainWindow : Window
     List<string> _portapapelesInterno = new();
     bool _cortar;
 
+    /// <summary>Solo para las capturas automáticas (carpeta de ejemplo, carpeta donde guardar las imágenes).</summary>
+    public static (string demo, string salida)? ModoCapturas;
+
     PanelArchivos Otro => _activo == Izquierdo ? Derecho : Izquierdo;
 
     public MainWindow()
@@ -35,6 +38,15 @@ public partial class MainWindow : Window
         _historial = new Historial(_papelera);
         _historial.Cambio += () => Dispatcher.Invoke(ActualizarDeshacer);
         (_config, var origen) = _almacen.Cargar();
+        if (ModoCapturas is { } mc)
+        {
+            _config = new Configuracion { Maximizada = false, AnchoVentana = 1600, AltoVentana = 900, DosPaneles = true, VistaPrevia = true };
+            _config.PestanasIzquierda.Add(Path.Combine(mc.demo, "Fotos"));
+            _config.PestanasIzquierda.Add(Path.Combine(mc.demo, "Trabajo"));
+            _config.PestanasDerecha.Add(Path.Combine(mc.demo, "Documentos"));
+            _config.Favoritos.Add(Path.Combine(mc.demo, "Trabajo"));
+            origen = "nueva";
+        }
         _activo = Izquierdo;
 
         // Ventana
@@ -72,6 +84,7 @@ public partial class MainWindow : Window
             Izquierdo.EnfocarLista();
             if (origen == "respaldo") Avisar("♻ Se recuperó tu configuración desde el respaldo en Documentos.");
             else Avisar("Listo. Presiona F1 para ver los atajos de teclado.");
+            if (ModoCapturas is { } m) { await SacarCapturas(m.demo, m.salida); return; }
             await Task.Delay(4000);
             await BuscarActualizacion(silencioso: true);
         };
@@ -89,6 +102,7 @@ public partial class MainWindow : Window
 
     void Guardar()
     {
+        if (ModoCapturas != null) return; // las capturas no tocan tu configuración
         _config.PestanasIzquierda = Izquierdo.RutasPestanas.ToList();
         _config.PestanasDerecha = Derecho.RutasPestanas.ToList();
         _config.DosPaneles = TgDosPaneles.IsChecked == true;
@@ -704,5 +718,82 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Error("No se pudo actualizar", ex); }
         finally { BtnActualizar.IsEnabled = true; BarraAvance.Visibility = Visibility.Collapsed; }
+    }
+
+    // ===================== CAPTURAS AUTOMÁTICAS (solo en GitHub) =====================
+    async Task SacarCapturas(string demo, string salida)
+    {
+        try
+        {
+            Directory.CreateDirectory(salida);
+            string fotos = Path.Combine(demo, "Fotos");
+            await Task.Delay(3000);
+
+            // 1) Pantalla principal con una foto en la vista previa
+            Panel_Activado(Izquierdo);
+            Izquierdo.Marcar(Path.Combine(fotos, "Playa.jpg"));
+            await Task.Delay(3000);
+            Avisar("✔ Copiar 3 elementos  (Ctrl+Z para deshacer)");
+            Capturar(this, Path.Combine(salida, "1_principal.png"));
+
+            // 2) Dentro de un ZIP como si fuera carpeta
+            Izquierdo.Navegar(Path.Combine(fotos, "Vacaciones 2025.zip"));
+            await Task.Delay(2500);
+            Izquierdo.Navegar(Path.Combine(fotos, "Vacaciones 2025.zip", "Galápagos"));
+            await Task.Delay(2500);
+            Izquierdo.MoverSeleccion(1);
+            await Task.Delay(3000);
+            Avisar("🗜 Estás dentro del ZIP: puedes mirar y copiar hacia afuera sin descomprimir.");
+            Capturar(this, Path.Combine(salida, "2_zip.png"));
+
+            // 3) Renombrar varios
+            Izquierdo.Navegar(fotos);
+            await Task.Delay(2500);
+            var rutas = Directory.GetFiles(fotos, "*.jpg").OrderBy(x => x, OrdenNatural.Instancia).ToList();
+            var ren = new VentanaRenombrar(this, rutas) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+            ren.Show();
+            ren.Plantilla.Text = "Vacaciones {n}";
+            ren.Digitos.SelectedIndex = 2;
+            await Task.Delay(2000);
+            Capturar(ren, Path.Combine(salida, "3_renombrar.png"));
+            ren.Close();
+
+            // 4) Vista previa en grande (barra espaciadora)
+            Izquierdo.Marcar(Path.Combine(fotos, "Montaña.jpg"));
+            await Task.Delay(1500);
+            AbrirPreviaGrande();
+            await Task.Delay(3000);
+            if (_previaGrande != null) { Capturar(_previaGrande, Path.Combine(salida, "4_vista_grande.png")); _previaGrande.Close(); }
+
+            // 5) Ayuda con los atajos y la firma
+            var ayuda = new VentanaAcerca(this, _almacen.RutaRespaldo) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+            ayuda.Show();
+            await Task.Delay(1500);
+            Capturar(ayuda, Path.Combine(salida, "5_ayuda.png"));
+            ayuda.Close();
+        }
+        catch (Exception ex) { App.Anotar(ex); }
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>Dibuja la ventana completa a un PNG (aunque no quepa en la pantalla).</summary>
+    static void Capturar(Window w, string ruta)
+    {
+        w.UpdateLayout();
+        var el = (FrameworkElement)w.Content;
+        int ancho = (int)Math.Ceiling(el.ActualWidth), alto = (int)Math.Ceiling(el.ActualHeight);
+        if (ancho < 10 || alto < 10) return;
+        var dv = new System.Windows.Media.DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle(w.Background ?? System.Windows.Media.Brushes.White, null, new Rect(0, 0, ancho, alto));
+            dc.DrawRectangle(new System.Windows.Media.VisualBrush(el), null, new Rect(0, 0, ancho, alto));
+        }
+        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(ancho, alto, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+        using var fs = File.Create(ruta);
+        png.Save(fs);
     }
 }

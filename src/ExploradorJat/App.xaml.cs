@@ -16,6 +16,9 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, a) => { Anotar(a.Exception); a.SetObserved(); };
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
         Actualizador.LimpiarRestos();
+        // Modo oculto para sacar capturas de pantalla en GitHub: --capturas <carpeta demo> <carpeta salida>
+        if (e.Args.Length >= 3 && e.Args[0] == "--capturas")
+            MainWindow.ModoCapturas = (e.Args[1], e.Args[2]);
         base.OnStartup(e);
     }
 
