@@ -38,7 +38,7 @@ vista previa con Espacio, renombrar muchos a la vez, ZIP como carpeta y Deshacer
 
 ## Hecho en v1.0.1
 - [x] Prueba de arranque automática en Windows con captura de pantalla
-- [x] Ruta siempre visible; filtro abajo; nombres de carpetas de Windows en español; "1 elemento"
+- [x] Ruta siempre visible (muestra el final en rutas largas, v1.0.2); filtro abajo; nombres de carpetas de Windows en español; "1 elemento"
 
 ## Pendientes / ideas
 - [ ] Probar en la PC de Jorge con Windows 10 (pendiente de su prueba)

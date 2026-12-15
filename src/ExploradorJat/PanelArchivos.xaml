@@ -117,7 +117,7 @@
             <!-- Barra inferior del panel: filtro + estado -->
             <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="4,2">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Right" Width="170">
+                    <Grid DockPanel.Dock="Right" Width="140">
                         <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" ToolTip="Filtrar esta carpeta (Ctrl+F)" PreviewKeyDown="Filtro_PreviewKeyDown"/>
                         <TextBlock Text="🔍 Filtrar…" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
                     </Grid>

@@ -217,6 +217,8 @@ public partial class PanelArchivos : UserControl
         if (conservarSeleccion) seleccionar = Seleccionados.Select(x => x.Ruta).ToHashSet(StringComparer.OrdinalIgnoreCase);
         string? foco = (Lista.SelectedItem as ItemVista)?.E.Ruta;
         Direccion.Text = ruta;
+        // en rutas largas mostrar el final (la carpeta donde estás), no el comienzo
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (!Direccion.IsKeyboardFocused) Direccion.ScrollToHorizontalOffset(double.MaxValue); });
         BtnAtras.IsEnabled = PestanaActual?.Atras.Count > 0;
         BtnAdelante.IsEnabled = PestanaActual?.Adelante.Count > 0;
 

@@ -1,4 +1,4 @@
-**Explorador JAT 1.0.1** — explorador de archivos para Windows 10 y 11.
+**Explorador JAT 1.0.2** — explorador de archivos para Windows 10 y 11.
 
 - Pestañas y dos paneles (F5 copia y F6 mueve al otro lado)
 - Vista previa: fotos, textos, PDF, audio y video (Barra espaciadora = en grande)

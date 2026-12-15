@@ -13,3 +13,6 @@
 - Se agregó a GitHub Actions una prueba de arranque: abre el .exe en Windows, revisa que siga abierto 15 s, que no anote errores, que al cerrarse guarde el respaldo en Documentos, y saca una captura.
 - La captura mostró: barra de ruta invisible en paneles angostos y filtro cortado → el filtro pasó abajo, junto al conteo; la ruta ocupa todo el ancho.
 - "1 elementos" → "1 elemento"; ícono de disco que no se veía → 💽; carpetas de Windows con nombre en español (Descargas, Documentos…); aviso de favoritos más corto.
+
+## 14 dic 2026 — v1.0.2
+- La barra de ruta muestra el final de la ruta (la carpeta actual) cuando es larga. Filtro un poco más angosto para que se lea el conteo.
