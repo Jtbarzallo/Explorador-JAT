@@ -18,7 +18,7 @@ public partial class App : Application
         Actualizador.LimpiarRestos();
         // Modo oculto para sacar capturas de pantalla en GitHub: --capturas <carpeta demo> <carpeta salida>
         if (e.Args.Length >= 3 && e.Args[0] == "--capturas")
-            MainWindow.ModoCapturas = (e.Args[1], e.Args[2]);
+            ExploradorJat.MainWindow.ModoCapturas = (e.Args[1], e.Args[2]);
         base.OnStartup(e);
     }
 
