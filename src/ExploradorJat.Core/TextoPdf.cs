@@ -69,7 +69,7 @@ public static class TextoPdf
         {
             var orden = l.OrderBy(w => w.BoundingBox.Left).ToList();
             // un espacio grande entre líneas = párrafo nuevo
-            if (bajoAnterior is double b && altoAnterior is double h && b - orden[0].BoundingBox.Bottom > h * 2.2) sb.Append("\r\n");
+            if (bajoAnterior is double b && altoAnterior is double h && b - orden[0].BoundingBox.Bottom > h * 2.8) sb.Append("\r\n");
             for (int i = 0; i < orden.Count; i++)
             {
                 if (i > 0)
