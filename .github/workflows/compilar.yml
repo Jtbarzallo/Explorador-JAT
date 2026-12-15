@@ -1,0 +1,57 @@
+name: Compilar Explorador JAT
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Pruebas duras del núcleo (si una falla, no se publica)
+        run: dotnet run --project pruebas/ExploradorJat.Pruebas -c Release
+
+      - name: Leer versión
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Armar ExploradorJAT.exe (un solo archivo, no necesita instalar nada)
+        run: >
+          dotnet publish src/ExploradorJat/ExploradorJat.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none
+          -p:Version=${{ steps.ver.outputs.version }} -o salida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExploradorJAT-${{ steps.ver.outputs.version }}
+          path: salida/ExploradorJAT.exe
+
+      - name: Publicar versión en GitHub (si es nueva)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          gh release view "v$v" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "La versión v$v ya existe: se reemplaza el .exe"
+            gh release upload "v$v" salida/ExploradorJAT.exe --clobber
+          } else {
+            $notas = if (Test-Path NOTAS.md) { Get-Content NOTAS.md -Raw } else { "Explorador JAT v$v" }
+            gh release create "v$v" salida/ExploradorJAT.exe --title "Explorador JAT v$v" --notes "$notas"
+          }
+          exit 0

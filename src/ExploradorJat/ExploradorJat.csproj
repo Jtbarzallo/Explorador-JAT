@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>ExploradorJat</RootNamespace>
+    <AssemblyName>ExploradorJAT</AssemblyName>
+    <ApplicationIcon>icono.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Explorador JAT</Product>
+    <Company>JanOceans</Company>
+    <Authors>Jorge Andrés Toledo</Authors>
+    <Copyright>JAT – Jorge Andrés Toledo · Cuenca, Ecuador · diciembre 2026</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="icono.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ExploradorJat.Core\ExploradorJat.Core.csproj" />
+  </ItemGroup>
+</Project>

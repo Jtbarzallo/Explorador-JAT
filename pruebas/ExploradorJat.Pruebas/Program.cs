@@ -1,0 +1,436 @@
+// Pruebas duras del núcleo de Explorador JAT. Se ejecutan en GitHub antes de armar el .exe:
+// si una falla, no se publica la versión.
+using System.Diagnostics;
+using System.IO.Compression;
+using ExploradorJat.Core;
+
+int ok = 0, mal = 0;
+var raizPruebas = Path.Combine(Path.GetTempPath(), "pruebas_explorador_jat_" + Guid.NewGuid().ToString("N")[..6]);
+char S = Path.DirectorySeparatorChar;
+
+void Prueba(string nombre, Action accion)
+{
+    var carpeta = Path.Combine(raizPruebas, $"p{ok + mal:000}");
+    Directory.CreateDirectory(carpeta);
+    Environment.CurrentDirectory = carpeta;
+    try { accion(); ok++; Console.WriteLine($"OK    {nombre}"); }
+    catch (Exception ex) { mal++; Console.WriteLine($"FALLA {nombre}\n      {ex.GetType().Name}: {ex.Message}"); }
+}
+void Igual<T>(T esperado, T real, string que = "")
+{ if (!EqualityComparer<T>.Default.Equals(esperado, real)) throw new Exception($"{que} esperaba «{esperado}» y salió «{real}»"); }
+void Cierto(bool c, string que) { if (!c) throw new Exception(que); }
+void Lanza<E>(Action a, string que) where E : Exception
+{
+    try { a(); } catch (E) { return; } catch (Exception ex) { throw new Exception($"{que}: lanzó {ex.GetType().Name} y no {typeof(E).Name}"); }
+    throw new Exception($"{que}: no lanzó error");
+}
+string Aqui(string n) => Path.Combine(Environment.CurrentDirectory, n);
+string Archivo(string n, string contenido = "hola")
+{ var r = Aqui(n); Directory.CreateDirectory(Path.GetDirectoryName(r)!); File.WriteAllText(r, contenido); return r; }
+string Carpeta(string n) { var r = Aqui(n); Directory.CreateDirectory(r); return r; }
+string Leer(string r) => File.ReadAllText(r);
+
+// Papelera de mentira: guarda en una carpeta y recuerda la ruta original
+var papelera = new PapeleraPrueba(Path.Combine(raizPruebas, "_papelera"));
+
+// ================= ORDEN NATURAL =================
+Prueba("Orden natural: Foto 2 antes que Foto 10", () =>
+{
+    var l = new List<string> { "Foto 10", "Foto 2", "foto 1", "Foto 02b", "Abc" };
+    l.Sort(OrdenNatural.Instancia);
+    Igual("Abc|foto 1|Foto 2|Foto 02b|Foto 10", string.Join("|", l));
+});
+Prueba("Orden natural: números enormes no revientan", () =>
+{
+    var l = new List<string> { "a99999999999999999999999", "a100000000000000000000000", "a5" };
+    l.Sort(OrdenNatural.Instancia);
+    Igual("a5|a99999999999999999999999|a100000000000000000000000", string.Join("|", l));
+});
+
+// ================= LISTAR =================
+Prueba("Listar: carpetas primero y en orden natural", () =>
+{
+    Archivo("x/b10.txt"); Archivo("x/b2.txt"); Carpeta("x/zeta"); Carpeta("x/alfa");
+    var l = Listador.Listar(Aqui("x"));
+    Igual("alfa|zeta|b2.txt|b10.txt", string.Join("|", l.Select(e => e.Nombre)));
+    Cierto(l[0].EsCarpeta && !l[2].EsCarpeta, "tipos");
+    Igual(4L, l[2].Tamano, "tamaño de 'hola'");
+});
+Prueba("Listar: carpeta que no existe da error claro", () =>
+    Lanza<DirectoryNotFoundException>(() => Listador.Listar(Aqui("noexiste")), "no existe"));
+Prueba("Listar: 20.000 archivos en menos de 3 segundos", () =>
+{
+    var c = Carpeta("muchos");
+    for (int i = 0; i < 20000; i++) File.WriteAllBytes(Path.Combine(c, $"a{i}.dat"), Array.Empty<byte>());
+    var sw = Stopwatch.StartNew();
+    var l = Listador.Listar(c);
+    sw.Stop();
+    Igual(20000, l.Count);
+    Igual("a0.dat", l[0].Nombre); Igual("a19999.dat", l[^1].Nombre);
+    Cierto(sw.ElapsedMilliseconds < 3000, $"tardó {sw.ElapsedMilliseconds} ms");
+    Console.WriteLine($"      (20.000 archivos listados en {sw.ElapsedMilliseconds} ms)");
+});
+Prueba("Listar: se puede cancelar", () =>
+{
+    var c = Carpeta("cancelar");
+    for (int i = 0; i < 500; i++) File.WriteAllText(Path.Combine(c, $"{i}.txt"), "");
+    var cts = new CancellationTokenSource(); cts.Cancel();
+    Lanza<OperationCanceledException>(() => Listador.Listar(c, false, cts.Token), "cancelado");
+});
+Prueba("Carpeta padre: normal y en la raíz", () =>
+{
+    Igual(Aqui("x"), Listador.CarpetaPadre(Aqui("x" + S + "y")));
+    var raiz = Path.GetPathRoot(Environment.CurrentDirectory)!;
+    Igual(null, Listador.CarpetaPadre(raiz), "raíz");
+});
+
+// ================= ZIP COMO CARPETA =================
+string HacerZip()
+{
+    var zip = Aqui("fotos.zip");
+    using var z = ZipFile.Open(zip, ZipArchiveMode.Create);
+    void E(string n, string t) { var e = z.CreateEntry(n); using var w = new StreamWriter(e.Open()); w.Write(t); }
+    E("leeme.txt", "raiz");
+    E("playa/sol.jpg", "SOL");
+    E("playa/noche/luna.jpg", "LUNA");
+    E("montaña/nieve.txt", "frío");
+    z.CreateEntry("vacia/");
+    return zip;
+}
+Prueba("ZIP: reconocer ruta dentro del ZIP", () =>
+{
+    var zip = HacerZip();
+    Cierto(RutaZip.Dividir(zip + S + "playa" + S + "noche", out var z, out var i), "debía reconocer");
+    Igual(zip, z); Igual("playa/noche", i);
+    Cierto(RutaZip.Dividir(zip, out _, out var i2) && i2 == "", "el zip mismo");
+    Cierto(!RutaZip.Dividir(Environment.CurrentDirectory, out _, out _), "carpeta normal no es zip");
+    Cierto(!RutaZip.Dividir(Aqui("noexiste.zip") + S + "a", out _, out _), "zip que no existe");
+});
+Prueba("ZIP: listar raíz con carpetas implícitas y vacías", () =>
+{
+    var zip = HacerZip();
+    var l = Listador.Listar(zip);
+    Igual("montaña|playa|vacia|leeme.txt", string.Join("|", l.Select(e => e.Nombre)));
+    Cierto(l.All(e => e.DentroDeZip), "todas marcadas dentro de zip");
+});
+Prueba("ZIP: entrar a subcarpeta y a sub-subcarpeta", () =>
+{
+    var zip = HacerZip();
+    Igual("noche|sol.jpg", string.Join("|", Listador.Listar(zip + S + "playa").Select(e => e.Nombre)));
+    Igual("luna.jpg", string.Join("|", Listador.Listar(zip + S + "playa" + S + "noche").Select(e => e.Nombre)));
+    Igual("", string.Join("|", Listador.Listar(zip + S + "vacia").Select(e => e.Nombre)), "carpeta vacía");
+    Lanza<DirectoryNotFoundException>(() => Listador.Listar(zip + S + "nada"), "carpeta inexistente en zip");
+});
+Prueba("ZIP: subir de carpeta dentro del ZIP hasta salir", () =>
+{
+    var zip = HacerZip();
+    var p = Listador.CarpetaPadre(zip + S + "playa" + S + "noche");
+    Igual(zip + S + "playa", p);
+    Igual(zip, Listador.CarpetaPadre(p!));
+    Igual(Environment.CurrentDirectory, Listador.CarpetaPadre(zip));
+});
+Prueba("ZIP: copiar archivo y carpeta desde el ZIP hacia afuera", () =>
+{
+    var zip = HacerZip(); var dest = Carpeta("salida");
+    var op = OperacionesArchivo.Copiar(new[] { zip + S + "playa", zip + S + "leeme.txt" }, dest);
+    Igual("SOL", Leer(Path.Combine(dest, "playa", "sol.jpg")));
+    Igual("LUNA", Leer(Path.Combine(dest, "playa", "noche", "luna.jpg")));
+    Igual("raiz", Leer(Path.Combine(dest, "leeme.txt")));
+    Igual(2, op.Pasos.Count);
+});
+Prueba("ZIP: no se puede guardar, mover ni borrar dentro del ZIP", () =>
+{
+    var zip = HacerZip(); var a = Archivo("a.txt");
+    Lanza<InvalidOperationException>(() => OperacionesArchivo.Copiar(new[] { a }, zip + S + "playa"), "copiar adentro");
+    Lanza<OperacionIncompleta>(() => OperacionesArchivo.Mover(new[] { zip + S + "leeme.txt" }, Environment.CurrentDirectory), "mover desde zip");
+    Lanza<OperacionIncompleta>(() => OperacionesArchivo.Eliminar(new[] { zip + S + "leeme.txt" }, papelera), "borrar en zip");
+    Lanza<InvalidOperationException>(() => OperacionesArchivo.NuevaCarpeta(zip), "carpeta en zip");
+});
+Prueba("ZIP: Extraer aquí crea carpeta con el nombre del ZIP", () =>
+{
+    var zip = HacerZip();
+    var (op, carpeta) = OperacionesArchivo.ExtraerAqui(zip);
+    Igual(Aqui("fotos"), carpeta);
+    Igual("frío", Leer(Path.Combine(carpeta, "montaña", "nieve.txt")), "acentos y ñ");
+    Cierto(Directory.Exists(Path.Combine(carpeta, "vacia")), "carpeta vacía extraída");
+    var (_, c2) = OperacionesArchivo.ExtraerAqui(zip);
+    Igual(Aqui("fotos (2)"), c2, "segunda vez no pisa");
+});
+Prueba("ZIP: un ZIP malicioso (../) no escribe fuera de la carpeta", () =>
+{
+    var zip = Aqui("malo.zip");
+    using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+    { var e = z.CreateEntry("../../escapado.txt"); using var w = new StreamWriter(e.Open()); w.Write("x"); }
+    Lanza<InvalidOperationException>(() => OperacionesArchivo.ExtraerAqui(zip), "zip slip");
+    Cierto(!File.Exists(Path.Combine(raizPruebas, "escapado.txt")) && !File.Exists(Aqui("../escapado.txt")), "no escribió afuera");
+    Cierto(!Directory.Exists(Aqui("malo")), "no dejó carpeta a medias");
+});
+Prueba("ZIP: comprimir archivos y carpetas, y volver a leerlos", () =>
+{
+    Archivo("c/uno.txt", "1"); Archivo("c/sub/dos.txt", "2"); Carpeta("c/vacia");
+    var (op, zip) = OperacionesArchivo.Comprimir(new[] { Aqui("c") }, Environment.CurrentDirectory);
+    Igual(Aqui("c.zip"), zip);
+    Igual("c", string.Join("|", Listador.Listar(zip).Select(e => e.Nombre)));
+    Igual("sub|vacia|uno.txt", string.Join("|", Listador.Listar(zip + S + "c").Select(e => e.Nombre)));
+});
+Prueba("ZIP: abrir un archivo de adentro lo saca a temporal", () =>
+{
+    var zip = HacerZip();
+    var t = OperacionesArchivo.ExtraerTemporal(zip + S + "playa" + S + "sol.jpg");
+    Igual("SOL", Leer(t)); Igual("sol.jpg", Path.GetFileName(t));
+});
+
+// ================= COPIAR / MOVER =================
+Prueba("Copiar: si ya existe crea 'nombre (2)' y no pisa", () =>
+{
+    var a = Archivo("a/foto.jpg", "original"); Archivo("b/foto.jpg", "no tocar");
+    OperacionesArchivo.Copiar(new[] { a }, Aqui("b"));
+    OperacionesArchivo.Copiar(new[] { a }, Aqui("b"));
+    Igual("no tocar", Leer(Aqui("b/foto.jpg")));
+    Igual("original", Leer(Aqui("b/foto (2).jpg")));
+    Igual("original", Leer(Aqui("b/foto (3).jpg")));
+});
+Prueba("Copiar: en la misma carpeta crea copia (2)", () =>
+{
+    var a = Archivo("doc.txt");
+    OperacionesArchivo.Copiar(new[] { a }, Environment.CurrentDirectory);
+    Cierto(File.Exists(Aqui("doc (2).txt")), "copia");
+});
+Prueba("Copiar: carpeta dentro de sí misma se rechaza", () =>
+{
+    var c = Carpeta("yo"); Carpeta("yo/hijo");
+    Lanza<OperacionIncompleta>(() => OperacionesArchivo.Copiar(new[] { c }, Aqui("yo/hijo")), "en sí misma");
+    Lanza<OperacionIncompleta>(() => OperacionesArchivo.Mover(new[] { c }, Aqui("yo/hijo")), "mover en sí misma");
+    Cierto(!Directory.Exists(Aqui("yo/hijo/yo")), "no hizo nada");
+});
+Prueba("Copiar: carpeta con 'yo2' al lado no se confunde con 'yo'", () =>
+{
+    var c = Carpeta("yo"); Archivo("yo/x.txt"); Carpeta("yo2");
+    OperacionesArchivo.Copiar(new[] { c }, Aqui("yo2"));
+    Cierto(File.Exists(Aqui("yo2/yo/x.txt")), "copió bien");
+});
+Prueba("Copiar: falla a la mitad y deja saber qué sí copió", () =>
+{
+    var a = Archivo("a1.txt"); var dest = Carpeta("d");
+    try { OperacionesArchivo.Copiar(new[] { a, Aqui("fantasma.txt") }, dest); throw new Exception("no falló"); }
+    catch (OperacionIncompleta oi) { Igual(1, oi.Hecho.Pasos.Count, "pasos hechos"); }
+});
+Prueba("Mover: mueve, y Deshacer lo devuelve", () =>
+{
+    var a = Archivo("m/a.txt", "A"); Archivo("m/sub/b.txt", "B"); var dest = Carpeta("dest");
+    var h = new Historial(papelera);
+    h.Registrar(OperacionesArchivo.Mover(new[] { a, Aqui("m/sub") }, dest));
+    Cierto(!File.Exists(a) && File.Exists(Aqui("dest/a.txt")) && File.Exists(Aqui("dest/sub/b.txt")), "movido");
+    var r = h.Deshacer()!;
+    Cierto(r.TodoBien, string.Join(";", r.Problemas));
+    Igual("A", Leer(a)); Igual("B", Leer(Aqui("m/sub/b.txt")));
+    Cierto(!File.Exists(Aqui("dest/a.txt")), "destino vacío");
+});
+Prueba("Mover: a la misma carpeta no hace nada", () =>
+{
+    var a = Archivo("q.txt");
+    var op = OperacionesArchivo.Mover(new[] { a }, Environment.CurrentDirectory);
+    Igual(0, op.Pasos.Count); Cierto(File.Exists(a), "sigue");
+});
+
+// ================= DESHACER =================
+Prueba("Deshacer copiar: la copia va a la Papelera (no se pierde)", () =>
+{
+    var a = Archivo("orig.txt"); var dest = Carpeta("dc");
+    var h = new Historial(papelera);
+    h.Registrar(OperacionesArchivo.Copiar(new[] { a }, dest));
+    h.Deshacer();
+    Cierto(!File.Exists(Path.Combine(dest, "orig.txt")), "copia quitada");
+    Cierto(File.Exists(a), "original intacto");
+    Cierto(papelera.Contiene(Path.Combine(dest, "orig.txt")), "en papelera");
+});
+Prueba("Deshacer eliminar: vuelve de la Papelera", () =>
+{
+    var a = Archivo("borrar.txt", "salvado"); Carpeta("borrar_c"); Archivo("borrar_c/x.txt");
+    var h = new Historial(papelera);
+    h.Registrar(OperacionesArchivo.Eliminar(new[] { a, Aqui("borrar_c") }, papelera));
+    Cierto(!File.Exists(a) && !Directory.Exists(Aqui("borrar_c")), "borrados");
+    Cierto(h.Deshacer()!.TodoBien, "deshacer sin problemas");
+    Igual("salvado", Leer(a)); Cierto(File.Exists(Aqui("borrar_c/x.txt")), "carpeta vuelve");
+});
+Prueba("Deshacer: no pisa si alguien puso otro archivo en el lugar", () =>
+{
+    var a = Archivo("r.txt", "viejo");
+    var h = new Historial(papelera);
+    h.Registrar(OperacionesArchivo.Renombrar(a, "s.txt").op);
+    Archivo("r.txt", "nuevo de otra persona");
+    var r = h.Deshacer()!;
+    Cierto(!r.TodoBien, "debía avisar problema");
+    Igual("nuevo de otra persona", Leer(a)); Igual("viejo", Leer(Aqui("s.txt")));
+});
+Prueba("Deshacer: nueva carpeta vacía se quita; con cosas no se borra", () =>
+{
+    var h = new Historial(papelera);
+    var (op1, c1) = OperacionesArchivo.NuevaCarpeta(Environment.CurrentDirectory);
+    h.Registrar(op1); h.Deshacer();
+    Cierto(!Directory.Exists(c1), "vacía quitada");
+    var (op2, c2) = OperacionesArchivo.NuevaCarpeta(Environment.CurrentDirectory);
+    h.Registrar(op2); File.WriteAllText(Path.Combine(c2, "importante.txt"), "x");
+    Cierto(!h.Deshacer()!.TodoBien, "avisó");
+    Cierto(File.Exists(Path.Combine(c2, "importante.txt")), "no borró nada importante");
+});
+Prueba("Deshacer: varias veces en orden inverso y con pila vacía", () =>
+{
+    var h = new Historial(papelera);
+    var a = Archivo("v1.txt");
+    h.Registrar(OperacionesArchivo.Renombrar(a, "v2.txt").op);
+    h.Registrar(OperacionesArchivo.Renombrar(Aqui("v2.txt"), "v3.txt").op);
+    h.Deshacer(); Cierto(File.Exists(Aqui("v2.txt")), "v2");
+    h.Deshacer(); Cierto(File.Exists(Aqui("v1.txt")), "v1");
+    Igual(null, h.Deshacer(), "pila vacía");
+});
+Prueba("Deshacer: guarda máximo 100 operaciones", () =>
+{
+    var h = new Historial(papelera);
+    for (int i = 0; i < 150; i++) { var op = new Operacion { Descripcion = "x" }; op.Pasos.Add(new Paso(TipoPaso.Copiado, "a", Aqui("nada" + i))); h.Registrar(op); }
+    Igual(Historial.Maximo, h.Cantidad);
+});
+
+// ================= NOMBRES =================
+Prueba("Validar nombre: signos prohibidos y reservados de Windows", () =>
+{
+    Cierto(OperacionesArchivo.ValidarNombre("hola.txt") == null, "normal");
+    foreach (var n in new[] { "", "  ", "a/b", "a\\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b", "CON", "con.txt", "LPT1", "punto.", "espacio " })
+        Cierto(OperacionesArchivo.ValidarNombre(n) != null, $"debía rechazar «{n}»");
+    Cierto(OperacionesArchivo.ValidarNombre("Señor Año ñandú.txt") == null, "ñ y acentos");
+});
+Prueba("Renombrar: solo mayúsculas (foto → Foto)", () =>
+{
+    var a = Archivo("foto.jpg", "F");
+    var (_, nueva) = OperacionesArchivo.Renombrar(a, "Foto.JPG");
+    Cierto(Directory.GetFiles(Environment.CurrentDirectory).Any(f => Path.GetFileName(f) == "Foto.JPG"), "cambió");
+    Igual("F", Leer(nueva));
+});
+Prueba("Renombrar: a un nombre que ya existe se rechaza", () =>
+{
+    var a = Archivo("x1.txt"); Archivo("x2.txt");
+    Lanza<IOException>(() => OperacionesArchivo.Renombrar(a, "x2.txt"), "ya existe");
+});
+Prueba("Nueva carpeta: segunda vez se llama 'Nueva carpeta (2)'", () =>
+{
+    OperacionesArchivo.NuevaCarpeta(Environment.CurrentDirectory);
+    var (_, r) = OperacionesArchivo.NuevaCarpeta(Environment.CurrentDirectory);
+    Igual("Nueva carpeta (2)", Path.GetFileName(r));
+});
+Prueba("Ruta libre: 'foto (2)' existente sigue con (3)", () =>
+{
+    Archivo("foto (2).jpg");
+    Igual("foto (3).jpg", Path.GetFileName(OperacionesArchivo.RutaLibre(Environment.CurrentDirectory, "foto (2).jpg")));
+});
+
+// ================= RENOMBRAR EN LOTE =================
+Prueba("Lote: plantilla con números 001, 002… y conserva extensión", () =>
+{
+    var rutas = new[] { Archivo("IMG_1.jpg"), Archivo("IMG_2.png"), Archivo("IMG_10.jpg") };
+    var f = Renombrador.Vista(rutas, new ReglasRenombrar { Plantilla = "Vacaciones {n}", Digitos = 3 });
+    Igual("Vacaciones 001.jpg|Vacaciones 002.png|Vacaciones 003.jpg", string.Join("|", f.Select(x => x.NombreNuevo)));
+    Cierto(f.All(x => x.Estado == EstadoNombre.Listo), "todos listos");
+    Renombrador.Aplicar(f);
+    Cierto(File.Exists(Aqui("Vacaciones 002.png")) && !File.Exists(Aqui("IMG_1.jpg")), "aplicado");
+});
+Prueba("Lote: buscar/reemplazar, prefijo, sufijo, mayúsculas", () =>
+{
+    var r = new ReglasRenombrar { Buscar = "img_", ReemplazarCon = "", Prefijo = "[{n}] ", Sufijo = " final", Letras = CambioLetras.Mayusculas, NumeroInicial = 7 };
+    Igual("[7] FOTO FINAL.jpg", Renombrador.NombreNuevo("IMG_foto.jpg", false, 0, r));
+});
+Prueba("Lote: detecta nombres repetidos y no cambia nada", () =>
+{
+    var rutas = new[] { Archivo("a.txt", "A"), Archivo("b.txt", "B") };
+    var f = Renombrador.Vista(rutas, new ReglasRenombrar { Plantilla = "igual" });
+    Cierto(f.All(x => x.Estado == EstadoNombre.Repetido), "repetidos");
+    Lanza<InvalidOperationException>(() => Renombrador.Aplicar(f), "no aplica");
+    Igual("A", Leer(Aqui("a.txt")));
+});
+Prueba("Lote: detecta choque con archivo que no está elegido", () =>
+{
+    Archivo("Nuevo 1.txt", "no tocar");
+    var f = Renombrador.Vista(new[] { Archivo("x.txt") }, new ReglasRenombrar { Plantilla = "Nuevo {n}" });
+    Igual(EstadoNombre.YaExiste, f[0].Estado);
+});
+Prueba("Lote: intercambio a↔b funciona con nombres temporales", () =>
+{
+    var rutas = new[] { Archivo("1.txt", "uno"), Archivo("2.txt", "dos") };
+    // al revés: el 1 se llamará 2 y el 2 se llamará 1
+    var r = new ReglasRenombrar { Plantilla = "{n}", NumeroInicial = 2 };
+    var f = Renombrador.Vista(rutas, r);
+    Igual("2.txt|3.txt", string.Join("|", f.Select(x => x.NombreNuevo)));
+    Renombrador.Aplicar(f);
+    Igual("uno", Leer(Aqui("2.txt"))); Igual("dos", Leer(Aqui("3.txt")));
+    Cierto(!Directory.GetFiles(Environment.CurrentDirectory).Any(x => x.Contains(".jat_ren_")), "sin temporales sobrantes");
+});
+Prueba("Lote: nombre inválido se marca en rojo", () =>
+{
+    var f = Renombrador.Vista(new[] { Archivo("ok.txt") }, new ReglasRenombrar { Plantilla = "a:b" });
+    Igual(EstadoNombre.Invalido, f[0].Estado);
+});
+Prueba("Lote: Deshacer devuelve los 50 nombres originales", () =>
+{
+    var rutas = Enumerable.Range(1, 50).Select(i => Archivo($"orig{i}.txt", i.ToString())).ToArray();
+    var h = new Historial(papelera);
+    h.Registrar(Renombrador.Aplicar(Renombrador.Vista(rutas, new ReglasRenombrar { Plantilla = "N{n}", Digitos = 2 })));
+    Cierto(File.Exists(Aqui("N50.txt")), "renombrados");
+    Cierto(h.Deshacer()!.TodoBien, "deshacer");
+    Cierto(rutas.All(File.Exists), "todos vuelven"); Igual("37", Leer(Aqui("orig37.txt")));
+});
+Prueba("Lote: carpetas no reciben extensión inventada", () =>
+{
+    var c = Carpeta("mi.carpeta");
+    var f = Renombrador.Vista(new[] { c }, new ReglasRenombrar { Sufijo = "_2026" });
+    Igual("mi.carpeta_2026", f[0].NombreNuevo);
+});
+
+// ================= CONFIGURACIÓN CON RESPALDO =================
+Prueba("Configuración: guarda en los dos lugares y lee", () =>
+{
+    var al = new AlmacenConfiguracion(Aqui("app/config.json"), Aqui("docs/respaldo.json"));
+    var c = new Configuracion { TamanoLetra = 20 }; c.Favoritos.Add(@"C:\Trabajo");
+    Igual(0, al.Guardar(c).Count, "sin errores");
+    Cierto(File.Exists(al.RutaPrincipal) && File.Exists(al.RutaRespaldo), "dos archivos");
+    var (l, origen) = al.Cargar();
+    Igual("principal", origen); Igual(20.0, l.TamanoLetra); Igual(@"C:\Trabajo", l.Favoritos[0]);
+});
+Prueba("Configuración: si se borra la principal, recupera del respaldo", () =>
+{
+    var al = new AlmacenConfiguracion(Aqui("app/config.json"), Aqui("docs/respaldo.json"));
+    var c = new Configuracion(); c.Favoritos.Add("X"); al.Guardar(c);
+    File.Delete(al.RutaPrincipal);
+    var (l, origen) = al.Cargar();
+    Igual("respaldo", origen); Igual("X", l.Favoritos[0]);
+});
+Prueba("Configuración: archivo dañado no rompe el programa", () =>
+{
+    var al = new AlmacenConfiguracion(Aqui("app/config.json"), Aqui("docs/respaldo.json"));
+    Archivo("app/config.json", "{{{ basura"); Archivo("docs/respaldo.json", "null");
+    var (l, origen) = al.Cargar();
+    Igual("nueva", origen); Igual(16.0, l.TamanoLetra);
+});
+
+Console.WriteLine($"\nResultado: {ok} bien, {mal} mal");
+try { Directory.Delete(raizPruebas, true); } catch { }
+return mal == 0 ? 0 : 1;
+
+sealed class PapeleraPrueba : IPapelera
+{
+    readonly string _carpeta;
+    readonly Dictionary<string, string> _guardados = new(StringComparer.OrdinalIgnoreCase);
+    public PapeleraPrueba(string carpeta) { _carpeta = carpeta; Directory.CreateDirectory(carpeta); }
+    public bool Contiene(string original) => _guardados.ContainsKey(original);
+    public void Enviar(string ruta)
+    {
+        var dest = Path.Combine(_carpeta, Guid.NewGuid().ToString("N"));
+        OperacionesArchivo.MoverUno(ruta, dest);
+        _guardados[ruta] = dest;
+    }
+    public bool Restaurar(string original)
+    {
+        if (!_guardados.TryGetValue(original, out var dest)) return false;
+        OperacionesArchivo.MoverUno(dest, original);
+        _guardados.Remove(original);
+        return true;
+    }
+}

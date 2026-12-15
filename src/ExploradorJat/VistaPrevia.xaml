@@ -1,0 +1,38 @@
+<UserControl x:Class="ExploradorJat.VistaPrevia"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" x:Name="Zona">
+            <Image x:Name="Imagen" Stretch="Uniform" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBox x:Name="Texto" IsReadOnly="True" FontFamily="Consolas" TextWrapping="NoWrap" Visibility="Collapsed"
+                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="#FAFAFA"/>
+            <MediaElement x:Name="Medio" LoadedBehavior="Manual" UnloadedBehavior="Stop" Visibility="Collapsed" Stretch="Uniform"/>
+            <StackPanel x:Name="Info" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Image x:Name="IconoGrande" Width="64" Height="64" Margin="0,0,0,10"/>
+                <TextBlock x:Name="Mensaje" TextWrapping="Wrap" TextAlignment="Center" Foreground="#555"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Controles de PDF y de audio/video -->
+        <StackPanel Grid.Row="1" x:Name="Controles" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed" Margin="0,6">
+            <Button x:Name="BtnAnterior" Content="◀ Página" Click="Anterior_Click"/>
+            <TextBlock x:Name="Pagina" VerticalAlignment="Center" Margin="10,0"/>
+            <Button x:Name="BtnSiguiente" Content="Página ▶" Click="Siguiente_Click"/>
+            <Button x:Name="BtnPlay" Content="⏯ Reproducir / Pausa" Click="Play_Click"/>
+        </StackPanel>
+
+        <Border Grid.Row="2" Background="{StaticResource Fondo}" CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
+            <StackPanel>
+                <TextBlock x:Name="Nombre" FontWeight="Bold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Detalle" Foreground="#444" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

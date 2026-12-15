@@ -1,0 +1,104 @@
+<Window x:Class="ExploradorJat.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ExploradorJat"
+        Title="Explorador JAT" Width="1280" Height="760" FontSize="16"
+        Background="{StaticResource Fondo}" Icon="icono.ico"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Barra de herramientas -->
+        <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="8,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="4,0,16,0" FontWeight="Bold" FontSize="20">
+                    <Run Text="Explorador" Foreground="{StaticResource Azul}"/><Run Text=" JAT" Foreground="{StaticResource Verde}"/>
+                </TextBlock>
+                <Button DockPanel.Dock="Right" Content="ℹ Ayuda" Click="Acerca_Click" ToolTip="Atajos de teclado y versión (F1)"/>
+                <WrapPanel>
+                    <Button x:Name="BtnDeshacer" Content="↶ Deshacer" Click="Deshacer_Click" ToolTip="Deshacer lo último (Ctrl+Z)" IsEnabled="False"/>
+                    <Button Content="📁 Nueva carpeta" Click="NuevaCarpeta_Click" ToolTip="Ctrl+Shift+N"/>
+                    <Button Content="✏ Renombrar varios" Click="RenombrarVarios_Click" ToolTip="Ctrl+M"/>
+                    <Button Content="➡ Copiar al otro lado" Click="CopiarOtro_Click" ToolTip="F5" x:Name="BtnCopiarOtro"/>
+                    <Button Content="➡ Mover al otro lado" Click="MoverOtro_Click" ToolTip="F6" x:Name="BtnMoverOtro"/>
+                    <Button Content="🗜 Comprimir" Click="Comprimir_Click" ToolTip="Crear un ZIP con lo elegido"/>
+                    <Button Content="📦 Extraer aquí" Click="Extraer_Click" ToolTip="Sacar todo lo del ZIP elegido"/>
+                    <ToggleButton x:Name="TgDosPaneles" Content="◫ Dos paneles" Click="DosPaneles_Click" ToolTip="Ver dos carpetas lado a lado"/>
+                    <ToggleButton x:Name="TgVista" Content="👁 Vista previa" Click="VistaPrevia_Click" ToolTip="Mostrar el panel de vista previa"/>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Contenido -->
+        <Grid Grid.Row="1" Margin="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" MinWidth="120"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="ColSepPrevia" Width="5"/>
+                <ColumnDefinition x:Name="ColPrevia" Width="340" MinWidth="0"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Lugares -->
+            <Border Background="White" CornerRadius="6" BorderBrush="{StaticResource Borde}" BorderThickness="1">
+                <ListBox x:Name="Lugares" BorderThickness="0" SelectionChanged="Lugares_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ContextMenuOpening="Lugares_ContextMenuOpening">
+                    <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="6,5"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding EsTitulo}" Value="True">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Verde}"/>
+                                    <Setter Property="Margin" Value="0,8,0,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Texto}" ToolTip="{Binding Ruta}" TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Paneles -->
+            <Grid Grid.Column="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition x:Name="ColSepPaneles" Width="6"/>
+                    <ColumnDefinition x:Name="ColDerecho" Width="*"/>
+                </Grid.ColumnDefinitions>
+                <local:PanelArchivos x:Name="Izquierdo" Grid.Column="0"/>
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" x:Name="SepPaneles"/>
+                <local:PanelArchivos x:Name="Derecho" Grid.Column="2"/>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" x:Name="SepPrevia"/>
+            <Border Grid.Column="4" x:Name="MarcoPrevia" Background="White" CornerRadius="6" BorderBrush="{StaticResource Borde}" BorderThickness="1">
+                <local:VistaPrevia x:Name="Previa"/>
+            </Border>
+        </Grid>
+
+        <!-- Barra de estado + firma -->
+        <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="10,4">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="JAT – Jorge Andrés Toledo · Cuenca, Ecuador · diciembre 2026">
+                    <Run Text="〰 " Foreground="{StaticResource Verde}"/><Run Text="Jan" Foreground="{StaticResource Verde}" FontWeight="Bold"/><Run Text="Oceans" Foreground="{StaticResource Azul}" FontWeight="Bold"/>
+                </TextBlock>
+                <Button DockPanel.Dock="Right" x:Name="BtnCancelar" Content="✖ Cancelar" Click="Cancelar_Click" Visibility="Collapsed"/>
+                <ProgressBar DockPanel.Dock="Right" x:Name="BarraAvance" Width="200" Height="14" Margin="8,0" Visibility="Collapsed" Foreground="{StaticResource Verde}"/>
+                <Button DockPanel.Dock="Right" x:Name="BtnActualizar" Content="⬆ Hay versión nueva" Style="{StaticResource BotonVerde}" Visibility="Collapsed" Click="Actualizar_Click"/>
+                <TextBlock x:Name="Mensaje" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

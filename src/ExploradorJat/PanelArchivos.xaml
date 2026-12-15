@@ -1,0 +1,127 @@
+<UserControl x:Class="ExploradorJat.PanelArchivos"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White">
+    <Border x:Name="Marco" BorderThickness="3" BorderBrush="Transparent" CornerRadius="6">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Pestañas -->
+            <DockPanel Grid.Row="0" Background="{StaticResource Fondo}">
+                <Button DockPanel.Dock="Right" Content="＋" FontWeight="Bold" Click="NuevaPestana_Click" ToolTip="Nueva pestaña (Ctrl+T)"/>
+                <ListBox x:Name="ListaPestanas" BorderThickness="0" Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         SelectionChanged="ListaPestanas_SelectionChanged" Focusable="False">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="b" Background="#E6EAEE" CornerRadius="6,6,0,0" Margin="2,3,0,0" Padding="10,4,4,4" BorderBrush="{StaticResource Borde}" BorderThickness="1,1,1,0">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="White"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Verde}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Ruta}">
+                                <TextBlock Text="{Binding Titulo}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <Button Content="✕" Padding="5,0" Margin="6,0,0,0" Background="Transparent" BorderThickness="0"
+                                        Click="CerrarPestana_Click" Tag="{Binding}" ToolTip="Cerrar pestaña (Ctrl+W)"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Navegación -->
+            <DockPanel Grid.Row="1" Margin="2,4,2,2">
+                <Button DockPanel.Dock="Left" Content="◀" Click="Atras_Click" ToolTip="Atrás (Alt+←)" x:Name="BtnAtras"/>
+                <Button DockPanel.Dock="Left" Content="▶" Click="Adelante_Click" ToolTip="Adelante (Alt+→)" x:Name="BtnAdelante"/>
+                <Button DockPanel.Dock="Left" Content="▲" Click="Arriba_Click" ToolTip="Carpeta de arriba (Retroceso)"/>
+                <Button DockPanel.Dock="Left" Content="⟳" Click="Refrescar_Click" ToolTip="Actualizar (Ctrl+R)"/>
+                <Grid DockPanel.Dock="Right" Width="170">
+                    <TextBox x:Name="Filtro" TextChanged="Filtro_TextChanged" ToolTip="Filtrar esta carpeta (Ctrl+F)" PreviewKeyDown="Filtro_PreviewKeyDown"/>
+                    <TextBlock Text="🔍 Filtrar…" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" x:Name="FiltroGuia"/>
+                </Grid>
+                <TextBox x:Name="Direccion" PreviewKeyDown="Direccion_PreviewKeyDown" GotKeyboardFocus="Direccion_GotKeyboardFocus"
+                         ToolTip="Escribe una ruta y presiona Enter (Ctrl+L)"/>
+            </DockPanel>
+
+            <!-- Lista de archivos -->
+            <ListView x:Name="Lista" Grid.Row="2" SelectionMode="Extended" BorderThickness="0" AllowDrop="True"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      VirtualizingPanel.ScrollUnit="Item" ScrollViewer.IsDeferredScrollingEnabled="False"
+                      IsTextSearchEnabled="True" TextSearch.TextPath="Nombre"
+                      MouseDoubleClick="Lista_MouseDoubleClick" SelectionChanged="Lista_SelectionChanged"
+                      GotKeyboardFocus="Lista_GotKeyboardFocus" PreviewMouseLeftButtonDown="Lista_PreviewMouseLeftButtonDown"
+                      PreviewMouseMove="Lista_PreviewMouseMove" Drop="Lista_Drop" DragOver="Lista_DragOver"
+                      ContextMenuOpening="Lista_ContextMenuOpening">
+                <ListView.ContextMenu><ContextMenu/></ListView.ContextMenu>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Padding" Value="2,3"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Oculto}" Value="True">
+                                <Setter Property="Opacity" Value="0.6"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Width="380">
+                            <GridViewColumn.Header><GridViewColumnHeader Tag="Nombre" Content="Nombre" HorizontalContentAlignment="Left" Padding="8,4"/></GridViewColumn.Header>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icono}" Width="20" Height="20" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="160" DisplayMemberBinding="{Binding Modificado}">
+                            <GridViewColumn.Header><GridViewColumnHeader Tag="Fecha" Content="Modificado" Padding="8,4"/></GridViewColumn.Header>
+                        </GridViewColumn>
+                        <GridViewColumn Width="150" DisplayMemberBinding="{Binding Tipo}">
+                            <GridViewColumn.Header><GridViewColumnHeader Tag="Tipo" Content="Tipo" Padding="8,4"/></GridViewColumn.Header>
+                        </GridViewColumn>
+                        <GridViewColumn Width="100">
+                            <GridViewColumn.Header><GridViewColumnHeader Tag="Tamano" Content="Tamaño" Padding="8,4"/></GridViewColumn.Header>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Tamano}" HorizontalAlignment="Right"/></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <TextBlock x:Name="Aviso" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="20" IsHitTestVisible="False" Visibility="Collapsed"/>
+
+            <!-- Barra inferior del panel -->
+            <Border Grid.Row="3" Background="{StaticResource Fondo}" Padding="8,3">
+                <TextBlock x:Name="Estado" TextTrimming="CharacterEllipsis"/>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>
